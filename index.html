@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B5394">
+<title>Laboratorio de Presión y Vacío 🧪</title>
+<style>
+  :root{
+    --fondo:#0B1A2B;
+    --panel:#152A44;
+    --panel-2:#1E3A5F;
+    --primario:#3DA9FC;
+    --secundario:#90E0EF;
+    --acento:#F7C548;
+    --exito:#06D6A0;
+    --error:#EF476F;
+    --texto:#F5F9FC;
+    --texto-tenue:#9DB4CE;
+    --vidrio:rgba(255,255,255,0.06);
+    --borde:rgba(255,255,255,0.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{overflow-x:hidden}
+  body{
+    font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(circle at 20% 0%,#1B3A5C 0%,transparent 50%),
+      radial-gradient(circle at 80% 100%,#0E2A4A 0%,transparent 50%),
+      var(--fondo);
+    color:var(--texto);
+    min-height:100vh;
+    padding:10px;
+    overscroll-behavior:none;
+  }
+  .app{max-width:1100px;margin:0 auto}
+
+  /* HEADER */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;padding:10px 14px;margin-bottom:10px;
+    background:linear-gradient(135deg,var(--panel),var(--panel-2));
+    border:1px solid var(--borde);border-radius:16px;
+  }
+  header h1{font-size:18px;font-weight:700;letter-spacing:.2px}
+  header h1 span{color:var(--acento)}
+  header .sub{font-size:11px;color:var(--texto-tenue);margin-top:2px}
+  .controles-h{display:flex;gap:8px;align-items:center}
+  .btn-icono{
+    background:var(--vidrio);border:1px solid var(--borde);
+    width:38px;height:38px;border-radius:10px;color:var(--texto);
+    display:grid;place-items:center;cursor:pointer;font-size:18px;
+    transition:transform .12s, background .12s;
+  }
+  .btn-icono:active{transform:scale(.92)}
+  .btn-icono.on{background:var(--exito);border-color:var(--exito)}
+
+  /* HUD */
+  #hud{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+    margin-bottom:10px;
+  }
+  .hud-bloque{
+    background:var(--panel);border:1px solid var(--borde);
+    border-radius:14px;padding:10px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    position:relative;overflow:hidden;
+  }
+  .hud-bloque .et{font-size:10px;color:var(--texto-tenue);text-transform:uppercase;letter-spacing:.5px}
+  .hud-bloque .val{font-size:20px;font-weight:800;color:var(--secundario)}
+  .hud-bloque.puntos .val{color:var(--acento)}
+  .hud-bloque.estrellas .val{color:#FFD166;font-size:18px;letter-spacing:2px}
+
+  /* MISIÓN */
+  #mision{
+    background:linear-gradient(135deg,rgba(61,169,252,.15),rgba(247,197,72,.08));
+    border:1px solid var(--primario);border-radius:14px;
+    padding:10px 14px;margin-bottom:10px;
+    display:flex;align-items:center;gap:10px;
+  }
+  #mision .icono{font-size:22px;flex-shrink:0}
+  #mision .texto{font-size:13px;line-height:1.35}
+  #mision .texto b{color:var(--acento)}
+
+  /* LAYOUT PRINCIPAL */
+  .lab{
+    display:grid;grid-template-columns:1fr 280px;gap:10px;
+    margin-bottom:10px;
+  }
+  @media (max-width:780px){.lab{grid-template-columns:1fr}}
+
+  /* CANVAS */
+  .escenario{
+    background:linear-gradient(180deg,#0E2238 0%,#163657 100%);
+    border:1px solid var(--borde);border-radius:16px;
+    padding:10px;position:relative;overflow:hidden;
+    aspect-ratio:1.05/1;min-height:340px;
+  }
+  @media (min-width:780px){.escenario{aspect-ratio:1.2/1}}
+  #lienzo{
+    width:100%;height:100%;display:block;
+    border-radius:10px;background:radial-gradient(ellipse at center,#1A3658,#0C1F36);
+    touch-action:none;
+  }
+  .lectura-flotante{
+    position:absolute;top:18px;left:18px;
+    background:rgba(11,26,43,.85);border:1px solid var(--borde);
+    backdrop-filter:blur(6px);
+    border-radius:10px;padding:8px 12px;
+    font-size:11px;color:var(--texto-tenue);
+    display:flex;flex-direction:column;gap:2px;
+    pointer-events:none;
+  }
+  .lectura-flotante b{color:var(--secundario);font-size:13px}
+  .lectura-flotante .destacado{color:var(--acento)}
+  .lectura-flotante .hirviendo{color:var(--exito)}
+
+  /* PANEL DE CONTROL */
+  .controles{
+    background:var(--panel);border:1px solid var(--borde);
+    border-radius:16px;padding:12px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .control-grupo{display:flex;flex-direction:column;gap:6px}
+  .control-grupo label{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--texto-tenue);font-weight:600;
+    text-transform:uppercase;letter-spacing:.3px;
+  }
+  .control-grupo label .valor{
+    color:var(--acento);font-size:13px;font-weight:700;
+    background:var(--vidrio);padding:2px 8px;border-radius:6px;
+  }
+  input[type="range"]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:8px;border-radius:5px;
+    background:linear-gradient(90deg,var(--primario),var(--acento));
+    outline:none;cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:24px;height:24px;border-radius:50%;
+    background:#fff;border:3px solid var(--primario);
+    cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:24px;height:24px;border-radius:50%;
+    background:#fff;border:3px solid var(--primario);
+    cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4);
+  }
+  .selector-liq{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .selector-liq button{
+    padding:7px 2px;border-radius:8px;border:2px solid var(--borde);
+    background:var(--vidrio);color:var(--texto);cursor:pointer;
+    font-size:9.5px;font-weight:600;transition:all .15s;
+    display:flex;flex-direction:column;gap:2px;align-items:center;
+  }
+  .selector-liq button .ico{font-size:16px}
+  .selector-liq button.activo{
+    background:linear-gradient(135deg,var(--primario),#206CC1);
+    border-color:var(--acento);transform:translateY(-2px);
+    box-shadow:0 4px 10px rgba(61,169,252,.4);
+  }
+  .selector-liq button:active{transform:scale(.95)}
+
+  .selector-mano{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:6px}
+  .selector-mano button{
+    padding:7px 2px;border-radius:8px;border:2px solid var(--borde);
+    background:var(--vidrio);color:var(--texto);cursor:pointer;
+    font-size:9px;font-weight:600;transition:all .15s;
+    display:flex;flex-direction:column;gap:2px;align-items:center;
+    position:relative;
+  }
+  .selector-mano button .ico{font-size:15px}
+  .selector-mano button.activo{
+    background:linear-gradient(135deg,var(--apoyo,#7C3AED),#5B21B6);
+    border-color:var(--acento);transform:translateY(-2px);
+    box-shadow:0 4px 10px rgba(124,58,237,.4);
+  }
+  .selector-mano button:active{transform:scale(.95)}
+  .selector-mano button.danado::after{
+    content:'⚠️';position:absolute;top:-4px;right:-4px;font-size:10px;
+  }
+  .selector-mano button.recomendado{
+    box-shadow:0 0 0 2px var(--exito), 0 0 12px rgba(6,214,160,.5);
+    animation:parpadeoRec 1.5s ease-in-out infinite;
+  }
+  @keyframes parpadeoRec{0%,100%{box-shadow:0 0 0 2px var(--exito), 0 0 12px rgba(6,214,160,.5)}50%{box-shadow:0 0 0 3px var(--exito), 0 0 18px rgba(6,214,160,.8)}}
+
+  .info-mano{
+    background:var(--vidrio);border:1px solid var(--borde);
+    border-radius:8px;padding:8px 10px;
+    font-size:11px;line-height:1.4;color:var(--texto-tenue);
+    margin-top:4px;
+  }
+  .info-mano b{color:var(--secundario)}
+
+  .btn-accion{
+    padding:12px;border-radius:12px;border:none;cursor:pointer;
+    font-size:14px;font-weight:700;letter-spacing:.3px;
+    transition:transform .12s,box-shadow .12s,filter .12s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-accion.bomba{
+    background:linear-gradient(135deg,var(--exito),#04A77F);
+    color:#fff;box-shadow:0 4px 0 #036B52;
+  }
+  .btn-accion.bomba.activa{
+    background:linear-gradient(135deg,var(--error),#C73059);
+    box-shadow:0 4px 0 #8B2240;
+    animation:pulso 1.5s ease-in-out infinite;
+  }
+  .btn-accion:active{transform:translateY(2px);box-shadow:0 2px 0 #036B52}
+  @keyframes pulso{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
+
+  /* PANTALLA DE INSTRUMENTOS */
+  .instrumentos{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;
+    margin-bottom:10px;
+  }
+  .inst{
+    background:var(--panel-2);border:1px solid var(--borde);
+    border-radius:12px;padding:10px;text-align:center;
+    position:relative;overflow:hidden;
+  }
+  .inst .titulo{font-size:10px;color:var(--texto-tenue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .inst .lectura{font-size:22px;font-weight:800;font-family:'Courier New',monospace}
+  .inst .unidad{font-size:11px;color:var(--texto-tenue);font-weight:600}
+  .inst.presion .lectura{color:var(--secundario)}
+  .inst.temp .lectura{color:var(--acento)}
+
+  /* PROGRESO MISIÓN */
+  .barra-mision{
+    height:6px;background:var(--vidrio);border-radius:3px;
+    overflow:hidden;margin-top:6px;
+  }
+  .barra-mision div{
+    height:100%;background:linear-gradient(90deg,var(--exito),var(--acento));
+    width:0%;transition:width .5s ease;border-radius:3px;
+  }
+
+  /* LOGROS */
+  #logros{
+    background:var(--panel);border:1px solid var(--borde);
+    border-radius:14px;padding:10px;margin-bottom:10px;
+  }
+  #logros .titulo-logros{
+    font-size:11px;color:var(--texto-tenue);text-transform:uppercase;
+    letter-spacing:.5px;margin-bottom:6px;font-weight:600;
+  }
+  .logros-lista{display:flex;flex-wrap:wrap;gap:6px}
+  .logro{
+    padding:5px 10px;border-radius:20px;
+    background:var(--vidrio);border:1px solid var(--borde);
+    font-size:11px;color:var(--texto-tenue);
+    display:flex;align-items:center;gap:5px;
+    opacity:.5;transition:all .3s;
+  }
+  .logro.ganado{
+    opacity:1;background:linear-gradient(135deg,var(--acento),#E0A82E);
+    color:#1F1500;border-color:var(--acento);font-weight:700;
+    box-shadow:0 0 12px rgba(247,197,72,.3);
+  }
+
+  /* FEEDBACK BURBUJA */
+  #feedback{
+    position:fixed;top:50%;left:50%;
+    transform:translate(-50%,-50%) scale(.5);
+    background:linear-gradient(135deg,var(--exito),#04A77F);
+    color:#fff;padding:18px 28px;border-radius:18px;
+    font-size:18px;font-weight:700;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+    opacity:0;pointer-events:none;z-index:1000;
+    transition:opacity .25s,transform .25s;
+    text-align:center;max-width:85vw;
+  }
+  #feedback.mostrar{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #feedback.error{background:linear-gradient(135deg,var(--error),#C73059)}
+  #feedback.info{background:linear-gradient(135deg,var(--primario),#206CC1)}
+
+  /* MODAL LOGRO */
+  .modal-logro{
+    position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-200%);
+    background:linear-gradient(135deg,#F7C548,#E0A82E);
+    color:#1F1500;padding:12px 20px;border-radius:14px;
+    font-weight:700;font-size:14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+    z-index:1100;transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+    display:flex;align-items:center;gap:10px;
+    max-width:90vw;
+  }
+  .modal-logro.mostrar{transform:translateX(-50%) translateY(0)}
+  .modal-logro .ico-grande{font-size:28px}
+
+  /* INTRO */
+  .overlay-intro{
+    position:fixed;inset:0;background:rgba(11,26,43,.96);
+    backdrop-filter:blur(10px);z-index:2000;
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+  }
+  .overlay-intro .caja{
+    max-width:520px;background:var(--panel);
+    border:1px solid var(--primario);border-radius:18px;
+    padding:24px;text-align:center;
+  }
+  .overlay-intro h2{font-size:22px;margin-bottom:8px;color:var(--acento)}
+  .overlay-intro p{font-size:13px;color:var(--texto-tenue);line-height:1.5;margin-bottom:14px}
+  .overlay-intro .pasos{
+    text-align:left;background:var(--vidrio);border-radius:10px;
+    padding:12px;margin-bottom:16px;
+  }
+  .overlay-intro .pasos li{font-size:12px;margin-left:18px;margin-bottom:4px;color:var(--texto)}
+  .overlay-intro button{
+    padding:12px 28px;border-radius:12px;border:none;cursor:pointer;
+    background:linear-gradient(135deg,var(--exito),#04A77F);color:#fff;
+    font-size:15px;font-weight:700;box-shadow:0 4px 0 #036B52;
+  }
+  .overlay-intro button:active{transform:translateY(2px);box-shadow:0 2px 0 #036B52}
+  .overlay-intro.oculto{display:none}
+
+  /* TIPS / NOTA EDUCATIVA */
+  .nota-edu{
+    background:linear-gradient(135deg,rgba(247,197,72,.12),rgba(247,197,72,.04));
+    border-left:4px solid var(--acento);border-radius:8px;
+    padding:10px 12px;font-size:12px;line-height:1.45;
+    color:var(--texto);
+  }
+  .nota-edu b{color:var(--acento)}
+
+  @media (max-width:480px){
+    header h1{font-size:15px}
+    header .sub{display:none}
+    #hud{grid-template-columns:repeat(2,1fr)}
+    .lab{gap:8px}
+    .escenario{min-height:300px}
+    .inst .lectura{font-size:18px}
+  }
+
+  /* ===== OVERLAY DE LECCIÓN + QUIZ ===== */
+  .overlay-leccion{
+    position:fixed;inset:0;z-index:1500;
+    background:rgba(7,15,26,.94);
+    backdrop-filter:blur(10px);
+    display:flex;align-items:flex-start;justify-content:center;
+    padding:18px;overflow-y:auto;
+    animation:fadeInOv .25s ease;
+  }
+  @keyframes fadeInOv{from{opacity:0}to{opacity:1}}
+  .overlay-leccion.oculto{display:none}
+  .caja-leccion{
+    width:100%;max-width:680px;
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);
+    border:1px solid var(--primario);border-radius:18px;
+    padding:20px 22px;margin:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .leccion-header{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:8px;
+  }
+  .leccion-num{
+    background:linear-gradient(135deg,var(--acento),#E0A82E);
+    color:#1F1500;padding:4px 12px;border-radius:20px;
+    font-size:12px;font-weight:800;letter-spacing:.5px;
+  }
+  .leccion-fase{
+    background:var(--vidrio);color:var(--secundario);
+    padding:4px 12px;border-radius:20px;
+    font-size:11px;font-weight:600;
+  }
+  .caja-leccion h2{
+    font-size:21px;color:var(--acento);margin-bottom:12px;line-height:1.3;
+  }
+  .leccion-cuerpo{
+    font-size:14px;line-height:1.6;color:var(--texto);
+    max-height:50vh;overflow-y:auto;
+    padding-right:8px;
+  }
+  .leccion-cuerpo.oculto{display:none}
+  .leccion-cuerpo p{margin-bottom:10px}
+  .leccion-cuerpo b{color:var(--secundario)}
+  .leccion-cuerpo .formula{
+    background:linear-gradient(135deg,rgba(247,197,72,.15),rgba(247,197,72,.05));
+    border-left:4px solid var(--acento);
+    padding:12px 16px;margin:12px 0;
+    font-family:'Courier New',monospace;font-size:15px;
+    color:var(--acento);font-weight:700;
+    border-radius:6px;text-align:center;line-height:1.6;
+  }
+  .leccion-cuerpo .vars{
+    list-style:none;background:var(--vidrio);
+    border-radius:8px;padding:10px 14px;margin:10px 0;
+  }
+  .leccion-cuerpo .vars li{
+    padding:3px 0;font-size:13px;color:var(--texto-tenue);
+    border-bottom:1px solid var(--borde);
+  }
+  .leccion-cuerpo .vars li:last-child{border-bottom:none}
+  .leccion-cuerpo .vars li b{color:var(--acento)}
+
+  /* QUIZ */
+  .leccion-quiz{margin-top:14px}
+  .leccion-quiz.oculto{display:none}
+  .quiz-header{
+    background:linear-gradient(135deg,var(--primario),#206CC1);
+    color:#fff;padding:8px 14px;border-radius:10px;
+    font-size:13px;font-weight:700;margin-bottom:12px;
+    text-align:center;
+  }
+  .quiz-pregunta{
+    background:var(--vidrio);border:1px solid var(--borde);
+    border-radius:10px;padding:12px;margin-bottom:10px;
+  }
+  .quiz-pregunta .p-texto{
+    font-size:14px;font-weight:600;margin-bottom:8px;color:var(--texto);
+  }
+  .quiz-opcion{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 12px;border-radius:8px;cursor:pointer;
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--borde);margin-bottom:5px;
+    font-size:13px;color:var(--texto);
+    transition:all .15s;
+  }
+  .quiz-opcion:hover{background:rgba(61,169,252,.1);border-color:var(--primario)}
+  .quiz-opcion.seleccionada{
+    background:linear-gradient(135deg,rgba(61,169,252,.25),rgba(61,169,252,.1));
+    border-color:var(--primario);
+  }
+  .quiz-opcion.correcta{
+    background:linear-gradient(135deg,rgba(6,214,160,.3),rgba(6,214,160,.1));
+    border-color:var(--exito);font-weight:600;
+  }
+  .quiz-opcion.incorrecta{
+    background:linear-gradient(135deg,rgba(239,71,111,.25),rgba(239,71,111,.1));
+    border-color:var(--error);
+  }
+  .quiz-opcion input{display:none}
+  .quiz-opcion .marca{
+    width:18px;height:18px;border-radius:50%;
+    border:2px solid var(--borde);flex-shrink:0;
+    display:grid;place-items:center;font-size:10px;
+  }
+  .quiz-opcion.seleccionada .marca{
+    background:var(--primario);border-color:var(--primario);
+  }
+  .quiz-opcion.seleccionada .marca::after{content:'●';color:#fff}
+  .quiz-opcion.correcta .marca{background:var(--exito);border-color:var(--exito)}
+  .quiz-opcion.correcta .marca::after{content:'✓';color:#fff;font-weight:bold}
+  .quiz-opcion.incorrecta .marca{background:var(--error);border-color:var(--error)}
+  .quiz-opcion.incorrecta .marca::after{content:'✗';color:#fff;font-weight:bold}
+
+  .quiz-resultado{
+    padding:10px 14px;border-radius:10px;margin-top:10px;
+    font-size:13px;text-align:center;font-weight:600;
+  }
+  .quiz-resultado.oculto{display:none}
+  .quiz-resultado.exito{
+    background:linear-gradient(135deg,var(--exito),#04A77F);color:#fff;
+  }
+  .quiz-resultado.error{
+    background:linear-gradient(135deg,var(--error),#C73059);color:#fff;
+  }
+
+  .leccion-footer{
+    display:flex;gap:10px;justify-content:flex-end;
+    margin-top:18px;flex-wrap:wrap;
+  }
+  .btn-leccion{
+    padding:11px 22px;border-radius:10px;border:none;cursor:pointer;
+    background:linear-gradient(135deg,var(--primario),#206CC1);color:#fff;
+    font-size:14px;font-weight:700;letter-spacing:.3px;
+    box-shadow:0 4px 0 #154E8A;transition:transform .12s, box-shadow .12s;
+  }
+  .btn-leccion:active{transform:translateY(2px);box-shadow:0 2px 0 #154E8A}
+  .btn-leccion.secundario{
+    background:var(--vidrio);box-shadow:0 4px 0 rgba(0,0,0,.3);
+    border:1px solid var(--borde);color:var(--texto);
+  }
+  .btn-leccion.exito{
+    background:linear-gradient(135deg,var(--exito),#04A77F);
+    box-shadow:0 4px 0 #036B52;
+  }
+  .btn-leccion.exito:active{box-shadow:0 2px 0 #036B52}
+  .btn-leccion.oculto{display:none}
+
+  /* scrollbar bonita */
+  .leccion-cuerpo::-webkit-scrollbar{width:6px}
+  .leccion-cuerpo::-webkit-scrollbar-track{background:var(--vidrio);border-radius:3px}
+  .leccion-cuerpo::-webkit-scrollbar-thumb{background:var(--primario);border-radius:3px}
+
+  @media (max-width:480px){
+    .caja-leccion{padding:14px}
+    .caja-leccion h2{font-size:17px}
+    .leccion-cuerpo{font-size:13px;max-height:45vh}
+    .leccion-cuerpo .formula{font-size:13px;padding:10px}
+    .btn-leccion{padding:10px 16px;font-size:13px;flex:1}
+    .leccion-footer{gap:6px}
+  }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div class="overlay-intro" id="intro">
+  <div class="caja">
+    <div style="font-size:40px;margin-bottom:6px">🧪⚗️</div>
+    <h2>Laboratorio de Presión y Vacío</h2>
+    <p>Vas a operar un sistema de destilación al vacío. Tu objetivo: <b>evaporar líquidos sin descomponerlos</b> usando el principio que aprendiste: <em>al bajar la presión, baja el punto de ebullición</em>.</p>
+    <div class="pasos">
+      <b style="color:var(--acento);font-size:12px">¿CÓMO JUGAR?</b>
+      <ol style="margin-top:6px">
+        <li>Elige un líquido del laboratorio.</li>
+        <li>Enciende la <b>bomba de vacío</b> para extraer aire.</li>
+        <li>Ajusta la <b>temperatura del baño</b> con cuidado.</li>
+        <li>Logra que hierva <b>sin pasarte de 60°C</b>.</li>
+        <li>Gana estrellas, sube de nivel y desbloquea medallas.</li>
+      </ol>
+    </div>
+    <button id="btnComenzar">Comenzar experimento ▶</button>
+  </div>
+</div>
+
+<div class="app">
+
+<!-- HEADER -->
+<header>
+  <div>
+    <h1>🧪 Laboratorio de <span>Presión y Vacío</span></h1>
+    <div class="sub">Curso interactivo · Química de laboratorio</div>
+  </div>
+  <div class="controles-h">
+    <button class="btn-icono on" id="btnSonido" title="Sonido">🔊</button>
+    <button class="btn-icono" id="btnReset" title="Reiniciar">↻</button>
+    <button class="btn-icono" id="btnAyuda" title="Ayuda">?</button>
+  </div>
+</header>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-bloque puntos">
+    <div class="et">Puntos</div>
+    <div class="val" id="hudPuntos">0</div>
+  </div>
+  <div class="hud-bloque">
+    <div class="et">Nivel</div>
+    <div class="val" id="hudNivel">1</div>
+  </div>
+  <div class="hud-bloque estrellas">
+    <div class="et">Estrellas</div>
+    <div class="val" id="hudEstrellas">☆☆☆</div>
+  </div>
+  <div class="hud-bloque">
+    <div class="et">Misiones</div>
+    <div class="val" id="hudMisiones">0/30</div>
+  </div>
+</div>
+
+<!-- MISIÓN -->
+<div id="mision">
+  <div class="icono">🎯</div>
+  <div class="texto" id="textoMision">
+    <b>Misión 1:</b> Evapora <b>agua</b> a menos de <b>60°C</b> usando vacío.
+    <div class="barra-mision"><div id="barraMision"></div></div>
+  </div>
+</div>
+
+<!-- LABORATORIO -->
+<div class="lab">
+  <div class="escenario">
+    <canvas id="lienzo"></canvas>
+    <div class="lectura-flotante">
+      <span>Líquido: <b id="infoLiquido">Agua</b></span>
+      <span>P. ebullición: <b class="destacado" id="infoEbull">100°C</b></span>
+      <span>Estado: <b class="hirviendo" id="infoEstado">En reposo</b></span>
+      <span>Vacío: <b id="infoNivelVacio" style="color:#9DB4CE">atmosférica</b></span>
+      <span id="filaDelta" style="display:none">Δ baño-ebull: <b id="infoDelta">—</b></span>
+    </div>
+  </div>
+
+  <!-- CONTROLES -->
+  <div class="controles">
+    <div class="control-grupo">
+      <label>Líquido a destilar</label>
+      <div class="selector-liq" id="selectorLiq">
+        <button class="activo" data-liq="agua"><span class="ico">💧</span>Agua</button>
+        <button data-liq="etanol"><span class="ico">🧊</span>Etanol</button>
+        <button data-liq="dcm"><span class="ico">⚗️</span>DCM</button>
+        <button data-liq="acido"><span class="ico">☠️</span>HCl</button>
+        <button data-liq="aceite"><span class="ico">🌿</span>Aceite</button>
+      </div>
+    </div>
+
+    <div class="control-grupo">
+      <label>Manómetro <span class="valor" id="lblManoPrec">±1.6%</span></label>
+      <div class="selector-mano" id="selectorMano">
+        <button class="activo" data-mano="bourdon" title="Bourdon"><span class="ico">🕰️</span>Bourdon</button>
+        <button data-mano="tuboU" title="Tubo en U"><span class="ico">🔬</span>Tubo U</button>
+        <button data-mano="diafragma" title="Diafragma"><span class="ico">🛡️</span>Diafrag.</button>
+        <button data-mano="digital" title="Digital"><span class="ico">📱</span>Digital</button>
+        <button data-mano="diferencial" title="Diferencial"><span class="ico">⇄</span>Diferenc.</button>
+      </div>
+      <div class="info-mano" id="infoMano">
+        🕰️ <b>Bourdon (tubo C):</b> Tubo metálico curvado que se endereza con la presión. Robusto, portátil, lectura directa. <b>Servicios generales</b>.
+      </div>
+    </div>
+
+    <div class="control-grupo">
+      <label>Temperatura baño <span class="valor"><span id="lblTemp">25</span>°C</span></label>
+      <input type="range" id="sliderTemp" min="5" max="120" value="25" step="1">
+    </div>
+
+    <div class="control-grupo">
+      <label>Vacío de bomba <span class="valor"><span id="lblBomba">0</span>%</span></label>
+      <input type="range" id="sliderBomba" min="0" max="100" value="0" step="1" disabled>
+    </div>
+
+    <button class="btn-accion bomba" id="btnBomba">
+      <span id="iconoBomba">⚡</span><span id="lblBombaBtn">Encender bomba</span>
+    </button>
+
+    <div class="instrumentos">
+      <div class="inst presion">
+        <div class="titulo">Manómetro</div>
+        <div class="lectura" id="instPresion">1013</div>
+        <div class="unidad">mbar</div>
+      </div>
+      <div class="inst temp">
+        <div class="titulo">Termómetro</div>
+        <div class="lectura" id="instTemp">25</div>
+        <div class="unidad">°C</div>
+      </div>
+    </div>
+
+    <div class="nota-edu" id="notaEdu">
+      💡 <b>Tip:</b> Al bajar la presión, el punto de ebullición desciende. Activa la bomba para verlo.
+    </div>
+  </div>
+</div>
+
+<!-- LOGROS -->
+<div id="logros">
+  <div class="titulo-logros">🏅 Medallas</div>
+  <div class="logros-lista">
+    <div class="logro" data-logro="primera">🔬 Primer hervor</div>
+    <div class="logro" data-logro="frio">❄️ Maestro del frío</div>
+    <div class="logro" data-logro="tres">🌟 Triple destilador</div>
+    <div class="logro" data-logro="dcm">⚗️ Domador del DCM</div>
+    <div class="logro" data-logro="todosMano">📊 Sabe leer todo</div>
+    <div class="logro" data-logro="diafragma">🛡️ Químico corrosivo</div>
+    <div class="logro" data-logro="precision">🎯 Precisión digital</div>
+    <div class="logro" data-logro="delta20">📐 Regla Δ-20</div>
+    <div class="logro" data-logro="medioVacio">🌌 Medio vacío</div>
+    <div class="logro" data-logro="bajoCero">🥶 Bajo cero</div>
+    <div class="logro" data-logro="experto">🎓 Químico experto</div>
+    <div class="logro" data-logro="maestro">👑 Maestro de laboratorio</div>
+  </div>
+</div>
+
+</div>
+
+<div id="feedback"></div>
+
+<!-- OVERLAY DE LECCIÓN OBLIGATORIA -->
+<div class="overlay-leccion oculto" id="overlayLeccion">
+  <div class="caja-leccion">
+    <div class="leccion-header">
+      <span class="leccion-num" id="lecNum">Nivel 1</span>
+      <span class="leccion-fase" id="lecFase">📖 Lección</span>
+    </div>
+    <h2 id="lecTitulo">—</h2>
+    <div class="leccion-cuerpo" id="lecCuerpo"></div>
+    <!-- Quiz -->
+    <div class="leccion-quiz oculto" id="lecQuiz">
+      <div class="quiz-header">📝 Mini-quiz · responde correctamente para desbloquear</div>
+      <div id="quizPreguntas"></div>
+      <div class="quiz-resultado oculto" id="quizResultado"></div>
+    </div>
+    <div class="leccion-footer">
+      <button class="btn-leccion secundario oculto" id="btnVolverLec">← Volver a la lección</button>
+      <button class="btn-leccion" id="btnHacerQuiz">Continuar al quiz →</button>
+      <button class="btn-leccion exito oculto" id="btnComprobarQuiz">Comprobar respuestas</button>
+      <button class="btn-leccion exito oculto" id="btnIniciarNivel">▶ Comenzar nivel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-logro" id="modalLogro">
+  <span class="ico-grande" id="modalLogroIco">🏅</span>
+  <div>
+    <div style="font-size:10px;text-transform:uppercase;letter-spacing:.5px">¡Medalla desbloqueada!</div>
+    <div id="modalLogroNombre">—</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   LABORATORIO DE PRESIÓN Y VACÍO
+   Basado en: Curso "Sistemas de Presión y Vacío" — Química de laboratorio
+   Edad objetivo: 13-17 años (secundaria)
+   ============================================================ */
+
+// ---------- ESTADO ----------
+const estado = {
+  liquido: 'agua',
+  manometro: 'bourdon',
+  tempBano: 25,    // °C
+  vacio: 0,        // 0–100% (0%=1013 mbar; 100%≈10 mbar)
+  bombaOn: false,
+  sonidoOn: true,
+  puntos: 0,
+  nivel: 1,
+  estrellas: 0,
+  misionesCompletadas: 0,
+  misionActual: 0,
+  hirviendo: false,
+  tiempoHervor: 0,
+  tiempoSinDescomp: 0,
+  descomposicion: 0, // 0–100, si supera el punto crítico el líquido se daña
+  manometroDanado: false,  // se daña si se usa con corrosivos y no resiste
+  logros: new Set(),
+  ultimoFeedback: 0,
+  manometrosUsados: new Set(['bourdon']),  // para logro
+};
+
+// Datos científicos de cada líquido
+// p.ebull a 1 atm (°C) y temperatura de descomposición/peligro (°C)
+const LIQUIDOS = {
+  agua:    {nombre:'Agua',          peb_atm:100,  tDesc:200, color:'#7DD3FC', vapor:'#BAE6FD', icono:'💧', corrosivo:false},
+  etanol:  {nombre:'Etanol',        peb_atm:78,   tDesc:120, color:'#FCD34D', vapor:'#FEF3C7', icono:'🧊', corrosivo:false},
+  dcm:     {nombre:'Diclorometano', peb_atm:39.6, tDesc:60,  color:'#C4B5FD', vapor:'#E9D5FF', icono:'⚗️', corrosivo:false},
+  acido:   {nombre:'Ácido HCl',     peb_atm:110,  tDesc:180, color:'#FDA4AF', vapor:'#FECDD3', icono:'☠️', corrosivo:true},
+  aceite:  {nombre:'Aceite esencial',peb_atm:160, tDesc:90,  color:'#86EFAC', vapor:'#BBF7D0', icono:'🌿', corrosivo:false},
+};
+
+// Tipos de manómetros — directamente del PPTX (slides 8-10)
+// rango en mbar [min, max], precisión % FS, aptitud para corrosivos, descripción
+const MANOMETROS = {
+  bourdon: {
+    nombre:'Bourdon (tubo C)',
+    icono:'🕰️',
+    rango:[100, 10000],      // óptimo en presiones medias-altas; pierde en alto vacío
+    precision:1.6,            // ±1.6% FS — uso general
+    corrosivos:false,
+    descripcion:'Tubo metálico curvado que se endereza con la presión. Robusto, portátil, lectura directa. <b>Servicios generales</b>.',
+    color:'#FBBF24',
+  },
+  tuboU: {
+    nombre:'Tubo en U',
+    icono:'🔬',
+    rango:[200, 1500],        // sensible solo en presiones cercanas a la atmosférica
+    precision:0.5,            // visual pero preciso
+    corrosivos:true,          // resistente al ser solo vidrio + líquido
+    descripcion:'Tubo de vidrio en U con líquido. Mide la presión por <b>diferencia de altura</b>. No requiere calibración. Δp = ρ·g·Δh.',
+    color:'#60A5FA',
+  },
+  diafragma: {
+    nombre:'Diafragma',
+    icono:'🛡️',
+    rango:[50, 6000],
+    precision:1.0,
+    corrosivos:true,          // membrana SS316/PTFE
+    descripcion:'Membrana flexible de acero inoxidable. Ideal para <b>fluidos corrosivos</b>, viscosos o aplicaciones sanitarias (CIP/SIP).',
+    color:'#34D399',
+  },
+  digital: {
+    nombre:'Digital',
+    icono:'📱',
+    rango:[1, 10000],         // amplio rango con sensor electrónico
+    precision:0.1,            // ±0.1% FS
+    corrosivos:false,
+    descripcion:'Sensor electrónico de alta precisión (±0.1% FS), compensación de temperatura, registro de datos y <b>conectividad SCADA</b>.',
+    color:'#A78BFA',
+  },
+  diferencial: {
+    nombre:'Diferencial',
+    icono:'⇄',
+    rango:[10, 5000],
+    precision:0.5,
+    corrosivos:true,
+    descripcion:'Mide la <b>diferencia de presión entre dos puntos</b>. Esencial para monitorear filtros, restricciones de flujo y salud de intercambiadores.',
+    color:'#F472B6',
+  },
+};
+
+// Misiones progresivas — 30 niveles con lección obligatoria + quiz antes de cada uno.
+// Cada misión: condiciones del juego (liq, tMax, etc) + 'leccion' (HTML) + 'quiz' (preguntas).
+// La 'leccion' debe leerse y el 'quiz' debe aprobarse para desbloquear el nivel.
+const MISIONES = [
+  // ===== ETAPA 1: Familiarización con el Bourdon =====
+  {
+    liq:'agua', tMax:105, manometro:'bourdon', sinVacio:true, facil:true,
+    texto:'<b>Misión 1 · Bourdon:</b> ¡Sube la temperatura del baño hasta que el <b>agua hierva</b>! Sin vacío, hierve a 100°C. Observa el <b>manómetro Bourdon</b>.',
+    leccion: {
+      titulo:'1 · ¿Qué es la presión?',
+      contenido:`
+        <p>La <b>presión</b> es la fuerza que las moléculas de un gas hacen sobre las paredes de su recipiente. La atmósfera nos rodea con una presión de aproximadamente <b>1013 mbar</b> (1 atmósfera).</p>
+        <div class="formula">P = F / A</div>
+        <ul class="vars">
+          <li><b>P</b> = presión</li>
+          <li><b>F</b> = fuerza</li>
+          <li><b>A</b> = área</li>
+        </ul>
+        <p><b>Tu primera misión es fácil:</b> mueve el control de <b>temperatura</b> hacia arriba hasta que el agua empiece a hervir. ¡Verás burbujas y vapor! 💧♨️</p>
+      `,
+      quiz:[
+        {p:'¿Cuál es la presión atmosférica al nivel del mar?', op:['~1013 mbar','~100 mbar','~10000 mbar'], correcta:0},
+      ],
+    },
+  },
+  {
+    liq:'agua', tMax:60, manometro:'bourdon',
+    texto:'<b>Misión 2 · Bourdon:</b> Aplica vacío suave y evapora <b>agua a ≤60°C</b>.',
+    leccion:{
+      titulo:'2 · El vacío baja el punto de ebullición',
+      contenido:`
+        <p>Cuando reducimos la presión externa, las moléculas del líquido escapan más fácilmente al estado gaseoso. <b>El punto de ebullición disminuye.</b></p>
+        <div class="formula">Hierve cuando: P<sub>vapor</sub>(T) = P<sub>exterior</sub></div>
+        <ul class="vars">
+          <li><b>P<sub>vapor</sub></b> = presión de vapor del líquido a temperatura T</li>
+          <li><b>P<sub>exterior</sub></b> = presión que ejerce el ambiente (atm o vacío)</li>
+        </ul>
+        <p><b>Significado:</b> si bajas la presión exterior con una bomba de vacío, el líquido alcanza esa "igualdad" a temperaturas más bajas. Por eso el agua puede hervir a 60°C, 40°C o incluso temperatura ambiente.</p>
+        <p><b>Misión:</b> enciende la bomba y ajusta el vacío hasta hervir el agua sin pasar de 60°C.</p>
+      `,
+      quiz:[
+        {p:'Si bajo la presión exterior, el punto de ebullición:', op:['Sube','Baja','No cambia'], correcta:1},
+        {p:'Un líquido hierve cuando su presión de vapor:', op:['Es menor que la exterior','Iguala a la exterior','Es cero'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'etanol', tMax:50, manometro:'bourdon',
+    texto:'<b>Misión 3 · Bourdon:</b> Evapora <b>etanol</b> a <b>≤50°C</b>. El Bourdon se acerca a su límite inferior.',
+    leccion:{
+      titulo:'3 · Rango y precisión de un manómetro',
+      contenido:`
+        <p>Ningún manómetro lee bien en todo el rango. Cada uno tiene un <b>rango óptimo</b> y una <b>precisión</b> expresada como % del fondo de escala (FS).</p>
+        <div class="formula">Error = ± precisión% × Rango<sub>max</sub></div>
+        <ul class="vars">
+          <li><b>Precisión</b> = % de error sobre el valor máximo del instrumento</li>
+          <li><b>FS (fondo de escala)</b> = lectura máxima posible del instrumento</li>
+        </ul>
+        <p><b>Significado:</b> un Bourdon con FS=10000 mbar y precisión ±1.6% puede tener error de ±160 mbar. ¡A presiones bajas (vacío) el error relativo es enorme! Por eso para vacío profundo se prefieren digitales (±0.1%).</p>
+        <p><b>Misión:</b> evapora etanol con vacío. El Bourdon pierde sensibilidad — verás que las medidas son menos confiables.</p>
+      `,
+      quiz:[
+        {p:'¿Qué significa ±1.6% FS?', op:['Error del 1.6% del valor leído','Error del 1.6% del rango máximo','El instrumento mide hasta 1.6 bar'], correcta:1},
+        {p:'¿A qué presiones es MENOS preciso un manómetro?', op:['Cerca del fondo de escala','Cerca del cero (vacío profundo)','Da igual'], correcta:1},
+      ],
+    },
+  },
+
+  // ===== ETAPA 2: Manómetros especializados =====
+  {
+    liq:'acido', tMax:70, manometro:'diafragma', manometroObligatorio:true,
+    texto:'<b>Misión 4 · Diafragma:</b> Tienes <b>ácido HCl</b>. Usa <b>diafragma</b> — el Bourdon se dañaría. Hierve a ≤70°C.',
+    leccion:{
+      titulo:'4 · Compatibilidad química del manómetro',
+      contenido:`
+        <p>Los manómetros con piezas metálicas internas (como el Bourdon) se <b>corroen</b> con vapores ácidos o solventes agresivos. El manómetro de diafragma usa una <b>membrana de acero inoxidable o PTFE</b> que protege el interior.</p>
+        <div class="formula">Diafragma: ΔP → deformación → señal</div>
+        <ul class="vars">
+          <li><b>ΔP</b> = diferencia de presión entre dos lados de la membrana</li>
+          <li>La <b>membrana</b> se flexiona proporcionalmente a ΔP y un sensor la lee</li>
+        </ul>
+        <p><b>Significado:</b> el fluido jamás entra en contacto con el sensor electrónico, solo con la membrana resistente. Por eso es ideal para CIP/SIP, química corrosiva y aplicaciones sanitarias.</p>
+        <p><b>Misión:</b> selecciona el diafragma <u>antes</u> de poner HCl, o se dañará el instrumento.</p>
+      `,
+      quiz:[
+        {p:'¿Por qué el diafragma resiste corrosivos?', op:['Es más caro','La membrana protege el sensor','Funciona sin energía'], correcta:1},
+        {p:'¿Qué pasa si usas un Bourdon con HCl?', op:['Funciona perfecto','Se corroe y falla','Mide más rápido'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'aceite', tMax:65, manometro:'diafragma',
+    texto:'<b>Misión 5 · Diafragma:</b> Destila un <b>aceite esencial</b> termolábil a <b>≤65°C</b>.',
+    leccion:{
+      titulo:'5 · Compuestos termolábiles',
+      contenido:`
+        <p>Un compuesto <b>termolábil</b> se descompone al calentarse demasiado. Vitaminas, aceites esenciales, proteínas, fármacos — todos pierden actividad si superas su <b>temperatura crítica de degradación T<sub>desc</sub></b>.</p>
+        <div class="formula">T<sub>operación</sub> &lt; T<sub>desc</sub> − margen seguridad</div>
+        <ul class="vars">
+          <li><b>T<sub>operación</sub></b> = temperatura del proceso</li>
+          <li><b>T<sub>desc</sub></b> = temperatura a la que el compuesto se daña</li>
+          <li><b>Margen</b> ≥ 10°C en la práctica industrial</li>
+        </ul>
+        <p><b>Significado:</b> el vacío permite trabajar muy por debajo de T<sub>desc</sub>. Sin vacío, destilar un aceite a 160°C lo destruiría; con vacío profundo se evapora a 50–60°C intacto.</p>
+        <p><b>Misión:</b> destila el aceite esencial sin pasar de 65°C. Si superas su T<sub>desc</sub>=90°C, se daña.</p>
+      `,
+      quiz:[
+        {p:'Un compuesto termolábil:', op:['Resiste cualquier calor','Se degrada al calentarse','Sólo existe en frío'], correcta:1},
+        {p:'¿Cómo proteger un termolábil al destilar?', op:['Subir mucho la T','Trabajar bajo vacío a T baja','Usar más cantidad'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'agua', tMax:55, manometro:'tuboU',
+    texto:'<b>Misión 6 · Tubo en U:</b> Usa el <b>tubo en U</b> para medir cerca de la atmosférica. Hierve agua a ≤55°C.',
+    leccion:{
+      titulo:'6 · Manómetro de columna de líquido',
+      contenido:`
+        <p>El manómetro en U mide presión por <b>diferencia de altura</b> de un líquido (típicamente mercurio o aceite). Es directo, sin electrónica y muy preciso en su rango.</p>
+        <div class="formula">Δp = ρ · g · Δh</div>
+        <ul class="vars">
+          <li><b>Δp</b> = diferencia de presión entre ambos lados (Pa)</li>
+          <li><b>ρ</b> = densidad del líquido manométrico (kg/m³; Hg ≈ 13 600)</li>
+          <li><b>g</b> = aceleración de la gravedad (9.81 m/s²)</li>
+          <li><b>Δh</b> = diferencia de altura entre las columnas (m)</li>
+        </ul>
+        <p><b>Significado:</b> 760 mm de columna de mercurio = 1 atmósfera. Por eso se habla de mmHg o Torr. Limitación: si el vacío es muy profundo, la columna se "agota" y deja de medir.</p>
+        <p><b>Misión:</b> trabaja con vacío moderado. Si bajas mucho la presión, el tubo en U marcará "---" (fuera de rango).</p>
+      `,
+      quiz:[
+        {p:'En Δp=ρ·g·Δh, ¿qué es Δh?', op:['Densidad','Diferencia de altura','Gravedad'], correcta:1},
+        {p:'¿Por qué se usa mercurio en algunos manómetros U?', op:['Es barato','Es muy denso, columnas cortas','Es transparente'], correcta:1},
+      ],
+    },
+  },
+
+  // ===== ETAPA 3: Precisión digital y diferencial =====
+  {
+    liq:'dcm', tMax:25, manometro:'digital', manometroObligatorio:true,
+    texto:'<b>Misión 7 · Digital:</b> El <b>DCM</b> se descompone fácil. Usa <b>digital</b> (±0.1%) para vacío profundo. ≤25°C.',
+    leccion:{
+      titulo:'7 · Manómetro digital electrónico',
+      contenido:`
+        <p>El manómetro digital usa un <b>transductor piezoresistivo</b> o capacitivo. Una membrana se deforma → cambia una resistencia eléctrica → se convierte en señal digital.</p>
+        <div class="formula">V<sub>salida</sub> = k · ΔP + V<sub>offset</sub></div>
+        <ul class="vars">
+          <li><b>V<sub>salida</sub></b> = tensión proporcional a la presión</li>
+          <li><b>k</b> = constante de sensibilidad del sensor</li>
+          <li><b>ΔP</b> = presión medida menos presión de referencia</li>
+        </ul>
+        <p><b>Significado:</b> precisión ±0.1% FS, compensa la temperatura automáticamente y transmite por SCADA o Bluetooth. Es el estándar moderno para procesos donde necesitas trazabilidad y registro.</p>
+        <p><b>Misión:</b> el DCM hierve a 39.6°C a 1 atm, pero con vacío puedes bajarlo a 25°C. Solo el digital mide con confianza ese vacío.</p>
+      `,
+      quiz:[
+        {p:'¿Cuál es la precisión típica del digital?', op:['±10% FS','±0.1% FS','±5% FS'], correcta:1},
+        {p:'¿Qué hace un transductor piezoresistivo?', op:['Convierte presión en señal eléctrica','Genera vacío','Calienta el sistema'], correcta:0},
+      ],
+    },
+  },
+  {
+    liq:'etanol', tMax:30, manometro:'digital',
+    texto:'<b>Misión 8 · Digital:</b> Evapora <b>etanol</b> a <b>≤30°C</b> con vacío extremo.',
+    leccion:{
+      titulo:'8 · Trazabilidad y SCADA',
+      contenido:`
+        <p>En la industria farmacéutica, química y alimentaria, las presiones de cada lote deben quedar <b>registradas</b> para cumplir normas (FDA 21 CFR Part 11, GMP).</p>
+        <div class="formula">Registro = {timestamp, valor, operador, lote}</div>
+        <ul class="vars">
+          <li><b>SCADA</b> = Supervisory Control And Data Acquisition</li>
+          <li><b>Trazabilidad</b> = capacidad de reconstruir la historia de un proceso</li>
+        </ul>
+        <p><b>Significado:</b> sin sensores digitales conectados, no puedes producir medicamentos certificados. El manómetro digital es la base para auditorías y control de calidad.</p>
+        <p><b>Misión:</b> destila etanol con precisión. En un laboratorio real, esta lectura quedaría guardada con tu firma electrónica.</p>
+      `,
+      quiz:[
+        {p:'¿Qué significa SCADA?', op:['Sistema químico','Supervisión y adquisición de datos','Sensor especial'], correcta:1},
+        {p:'¿Por qué importa la trazabilidad en farma?', op:['Para vender más','Cumplir normas y auditorías','No importa'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'agua', tMax:50, manometro:'diferencial',
+    texto:'<b>Misión 9 · Diferencial:</b> Simula una <b>filtración al vacío</b>. Agua a ≤50°C.',
+    leccion:{
+      titulo:'9 · Manómetro diferencial',
+      contenido:`
+        <p>El diferencial mide <b>la diferencia entre dos presiones</b> en lugar de presión absoluta. Esencial para monitorear filtros, intercambiadores y restricciones de flujo.</p>
+        <div class="formula">ΔP = P<sub>aguas-arriba</sub> − P<sub>aguas-abajo</sub></div>
+        <ul class="vars">
+          <li><b>ΔP creciente</b> = el filtro se está obstruyendo</li>
+          <li><b>ΔP constante</b> = flujo estable</li>
+          <li><b>ΔP súbito</b> = posible ruptura</li>
+        </ul>
+        <p><b>Significado:</b> en una filtración Büchner al vacío, ΔP entre el matraz y el ambiente determina la velocidad de filtrado. En la industria, monitorear ΔP en filtros HEPA evita paradas.</p>
+        <p><b>Misión:</b> trabaja con agua. El diferencial mostrará cuánto vacío estás generando como Δp respecto a la atmósfera.</p>
+      `,
+      quiz:[
+        {p:'¿Qué mide un manómetro diferencial?', op:['Presión absoluta','Diferencia entre dos presiones','Temperatura'], correcta:1},
+        {p:'Si ΔP en un filtro sube con el tiempo:', op:['Está limpio','Se está obstruyendo','Está roto'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'aceite', tMax:45, manometro:'diafragma',
+    texto:'<b>Misión 10 · Maestría:</b> Aceite esencial a <b>≤45°C</b>. Elige bien.',
+    leccion:{
+      titulo:'10 · Selección del manómetro correcto',
+      contenido:`
+        <p>Elegir un manómetro requiere considerar 4 factores:</p>
+        <div class="formula">Selección = f(rango, precisión, compatibilidad, costo)</div>
+        <ul class="vars">
+          <li><b>Rango</b>: la presión esperada debe estar en el tercio central del rango</li>
+          <li><b>Precisión</b>: definida por la criticidad del proceso</li>
+          <li><b>Compatibilidad</b>: con el fluido (corrosivo, viscoso, sanitario)</li>
+          <li><b>Costo</b>: digital &gt; diafragma &gt; Bourdon &gt; tubo U</li>
+        </ul>
+        <p><b>Significado:</b> no hay un manómetro "mejor" — hay uno apropiado para cada caso. Sobre-dimensionar es desperdicio; sub-dimensionar es riesgo.</p>
+        <p><b>Misión:</b> aceite esencial a vacío medio. ¿Diafragma para proteger contra residuos, digital para precisión, o ambos? Decide tú.</p>
+      `,
+      quiz:[
+        {p:'¿En qué zona del rango debe operar un manómetro idealmente?', op:['Al máximo','Tercio central','Al mínimo'], correcta:1},
+        {p:'¿Qué factor NO entra en la selección?', op:['Compatibilidad química','Color del instrumento','Precisión requerida'], correcta:1},
+      ],
+    },
+  },
+
+  // ===== ETAPA 4: Maestría avanzada =====
+  {
+    liq:'agua', tMax:70, manometro:'digital', reglaDelta20:true,
+    texto:'<b>Misión 11 · Regla Δ-20:</b> T del baño debe ser <b>~20°C por encima</b> del punto de ebullición.',
+    leccion:{
+      titulo:'11 · Regla Δ-20 del rotavapor',
+      contenido:`
+        <p>En un rotavapor industrial, la regla empírica <b>Δ-20</b> guía la operación eficiente.</p>
+        <div class="formula">T<sub>baño</sub> = T<sub>ebullición</sub> + 20°C</div>
+        <ul class="vars">
+          <li><b>T<sub>baño</sub></b> = temperatura del baño calefactor</li>
+          <li><b>T<sub>ebullición</sub></b> = punto de ebullición del solvente a la presión actual</li>
+          <li><b>+20°C</b> = gradiente óptimo para evaporación rápida sin proyecciones</li>
+        </ul>
+        <p><b>Significado:</b> con Δ&lt;15°C, la evaporación es lenta. Con Δ&gt;25°C hay riesgo de proyecciones violentas ("bumping"). 20°C es el equilibrio.</p>
+        <p><b>Misión:</b> ajusta vacío y temperatura para que la diferencia esté entre 15-25°C. Verás el contador Δ en vivo.</p>
+      `,
+      quiz:[
+        {p:'¿Cuál es el Δ óptimo en un rotavapor?', op:['5°C','20°C','50°C'], correcta:1},
+        {p:'Si Δ es muy grande, ¿qué pasa?', op:['Mejor evaporación','Proyecciones violentas','Nada'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'etanol', tMax:35, manometro:'digital', manometroObligatorio:true, pMax:1,
+    texto:'<b>Misión 12 · Medio vacío:</b> Alcanza <b>P &lt; 1 mbar</b> con etanol.',
+    leccion:{
+      titulo:'12 · Clasificación de los niveles de vacío',
+      contenido:`
+        <p>El vacío se clasifica por rangos de presión y por el comportamiento molecular dominante:</p>
+        <div class="formula">
+          Bajo vacío: 1013 – 1 mbar<br>
+          Medio vacío: 1 – 10⁻³ mbar<br>
+          Alto vacío: 10⁻³ – 10⁻⁷ mbar<br>
+          Ultra-alto: &lt; 10⁻⁷ mbar
+        </div>
+        <ul class="vars">
+          <li><b>Bajo vacío</b>: las moléculas aún colisionan entre sí; régimen viscoso</li>
+          <li><b>Medio vacío</b>: transición; el camino libre medio crece</li>
+          <li><b>Alto vacío</b>: régimen molecular; las moléculas viajan solas</li>
+        </ul>
+        <p><b>Significado:</b> cada rango requiere bombas distintas. Una rotativa llega a ~10⁻³ mbar, una turbomolecular a 10⁻⁹.</p>
+        <p><b>Misión:</b> baja la presión a menos de 1 mbar. Verás cambiar el indicador a "Medio vacío".</p>
+      `,
+      quiz:[
+        {p:'¿A qué corresponde el medio vacío?', op:['1013–1 mbar','1–10⁻³ mbar','&lt;10⁻⁷ mbar'], correcta:1},
+        {p:'En alto vacío, las moléculas:', op:['Chocan constantemente','Casi no colisionan entre sí','No se mueven'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'aceite', tMax:35, manometro:'digital', manometroObligatorio:true, pMax:5,
+    texto:'<b>Misión 13 · Liofilización suave:</b> Aceite delicado. <b>P &lt; 5 mbar</b>, T ≤ 35°C.',
+    leccion:{
+      titulo:'13 · Concentración a baja temperatura',
+      contenido:`
+        <p>La liofilización (freeze-drying) elimina solvente <b>sin calentar</b>, congelando el producto y sublimando el hielo bajo vacío.</p>
+        <div class="formula">Sólido → Vapor (saltándose el líquido)</div>
+        <ul class="vars">
+          <li><b>Sublimación</b>: paso directo de sólido a gas</li>
+          <li>Necesita <b>P &lt; punto triple</b> del solvente (agua: 6.1 mbar; 0.01°C)</li>
+          <li>Conserva aroma, color, vitaminas y proteínas</li>
+        </ul>
+        <p><b>Significado:</b> alimentos liofilizados (café instantáneo, frutas para astronautas) y vacunas que viajan en frío. Sin esta técnica, muchos compuestos biológicos no podrían producirse a escala.</p>
+        <p><b>Misión:</b> simula la concentración suave de un aceite esencial. Mantén T baja y vacío profundo.</p>
+      `,
+      quiz:[
+        {p:'¿Qué es la sublimación?', op:['De líquido a gas','De sólido a gas directo','De gas a líquido'], correcta:1},
+        {p:'¿Por qué se liofiliza?', op:['Para calentar','Para conservar sin calor','Para añadir agua'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'dcm', tMax:15, manometro:'digital', manometroObligatorio:true, pMax:10,
+    texto:'<b>Misión 14 · Sublimación cuasi-fría:</b> DCM a <b>≤15°C</b>, P &lt; 10 mbar.',
+    leccion:{
+      titulo:'14 · Disolventes volátiles y vacío extremo',
+      contenido:`
+        <p>El diclorometano (DCM, CH₂Cl₂) hierve a 39.6°C a 1 atm. Con vacío profundo lo puedes evaporar a temperatura de nevera.</p>
+        <div class="formula">Eliminación a baja T → preserva el soluto</div>
+        <ul class="vars">
+          <li><b>DCM</b>: solvente común en extracción y síntesis orgánica</li>
+          <li><b>Vacío profundo</b> reduce el punto de ebullición a &lt;15°C</li>
+          <li>El soluto (lo que quieres conservar) <b>queda intacto en el matraz</b></li>
+        </ul>
+        <p><b>Significado:</b> cuando aíslas un compuesto sensible (alcaloide, fármaco), el DCM se va y tu producto queda. La temperatura baja evita degradación oxidativa o térmica.</p>
+        <p><b>Misión:</b> baja la T del baño cerca de 12°C y aplica vacío extremo. El DCM debe hervir.</p>
+      `,
+      quiz:[
+        {p:'¿Punto de ebullición del DCM a 1 atm?', op:['100°C','39.6°C','0°C'], correcta:1},
+        {p:'¿Para qué evaporar a baja T?', op:['Ahorrar tiempo','Preservar el soluto','No tiene utilidad'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'aceite', tMax:30, manometro:'diafragma', pMax:20, sinDescomp:true,
+    texto:'<b>Misión 15 · Maestría científica:</b> Aceite ≤30°C, P &lt; 20 mbar, sin descomposición.',
+    leccion:{
+      titulo:'15 · Integración de variables',
+      contenido:`
+        <p>Operar un proceso real exige <b>controlar simultáneamente</b> presión, temperatura, compatibilidad y tiempo.</p>
+        <div class="formula">Éxito = (T &lt; T<sub>max</sub>) ∧ (P &lt; P<sub>max</sub>) ∧ (descomp ≈ 0)</div>
+        <ul class="vars">
+          <li>Cada variable tiene su <b>ventana de operación</b> (rango aceptable)</li>
+          <li>El proceso óptimo cae en la <b>intersección</b> de todas las ventanas</li>
+          <li>Salir de una sola variable arruina el lote</li>
+        </ul>
+        <p><b>Significado:</b> los químicos industriales hablan de "envelope" de operación. Diseñar procesos = encontrar y mantener ese envelope.</p>
+        <p><b>Misión:</b> demuestra que dominas las 3 variables. Esta misión cierra el bloque básico — los siguientes 15 niveles cubren termodinámica avanzada e industrialización.</p>
+      `,
+      quiz:[
+        {p:'¿Qué es el "envelope" de operación?', op:['Sobre de carta','Intersección de ventanas seguras','Marca de bomba'], correcta:1},
+        {p:'Si una variable sale de su rango:', op:['Aún se gana','El proceso falla','Se compensa sola'], correcta:1},
+      ],
+    },
+  },
+
+  // ===== ETAPA 5: Termodinámica del vacío (16-20) =====
+  {
+    liq:'agua', tMax:50, manometro:'digital', pMax:50,
+    texto:'<b>Misión 16 · Gases ideales:</b> Aplica PV=nRT. Vacío profundo con agua.',
+    leccion:{
+      titulo:'16 · Ley de los gases ideales',
+      contenido:`
+        <p>Toda la teoría del vacío se sostiene sobre la ecuación fundamental:</p>
+        <div class="formula">P · V = n · R · T</div>
+        <ul class="vars">
+          <li><b>P</b> = presión (Pa)</li>
+          <li><b>V</b> = volumen (m³)</li>
+          <li><b>n</b> = cantidad de sustancia (moles)</li>
+          <li><b>R</b> = constante universal = 8.314 J/(mol·K)</li>
+          <li><b>T</b> = temperatura absoluta (K, no °C)</li>
+        </ul>
+        <p><b>Significado:</b> a volumen y temperatura constantes, bajar P implica reducir n — sacar moléculas del recipiente. Una bomba de vacío hace exactamente eso. Si tu sistema tiene fugas, n crece y P sube: tu vacío "se cae".</p>
+        <p><b>Misión:</b> baja la presión a &lt; 50 mbar. Estás "sacando moles" del matraz.</p>
+      `,
+      quiz:[
+        {p:'En PV=nRT, ¿qué representa n?', op:['Número de moles','Velocidad','Densidad'], correcta:0},
+        {p:'¿Por qué T debe ir en Kelvin?', op:['Por costumbre','Porque R está en SI','Es opcional'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'etanol', tMax:30, manometro:'digital', manometroObligatorio:true, pMax:1,
+    texto:'<b>Misión 17 · Camino libre medio:</b> Llega a P &lt; 1 mbar con etanol.',
+    leccion:{
+      titulo:'17 · Camino libre medio (λ)',
+      contenido:`
+        <p>Es la distancia <b>promedio</b> que recorre una molécula entre dos colisiones. A mayor vacío, mayor λ.</p>
+        <div class="formula">λ = k<sub>B</sub> · T / (√2 · π · d² · P)</div>
+        <ul class="vars">
+          <li><b>λ</b> = camino libre medio (m)</li>
+          <li><b>k<sub>B</sub></b> = constante de Boltzmann = 1.38·10⁻²³ J/K</li>
+          <li><b>T</b> = temperatura (K)</li>
+          <li><b>d</b> = diámetro molecular (m)</li>
+          <li><b>P</b> = presión (Pa)</li>
+        </ul>
+        <p><b>Significado:</b> en aire a 1 atm, λ≈70 nm. A 1 mbar, λ≈7 cm. A 10⁻⁶ mbar, λ es de <b>cientos de metros</b>: las moléculas se cruzan sin tocarse. Esto cambia físicamente cómo fluye el gas y cómo evapora un líquido.</p>
+        <p><b>Misión:</b> alcanza medio vacío y "estira" el camino libre medio del etanol.</p>
+      `,
+      quiz:[
+        {p:'¿Qué es el camino libre medio?', op:['Distancia entre colisiones','Velocidad molecular','Volumen del gas'], correcta:0},
+        {p:'Si baja P, λ:', op:['Aumenta','Disminuye','No cambia'], correcta:0},
+      ],
+    },
+  },
+  {
+    liq:'agua', tMax:55, manometro:'digital', pMax:100,
+    texto:'<b>Misión 18 · Clausius-Clapeyron:</b> Usa la fórmula para predecir T<sub>ebull</sub>.',
+    leccion:{
+      titulo:'18 · Ecuación de Clausius-Clapeyron',
+      contenido:`
+        <p>Relaciona el punto de ebullición de un líquido con la presión externa. Es la <b>fórmula clave</b> del vacío en química.</p>
+        <div class="formula">ln(P₂/P₁) = −(ΔH<sub>vap</sub>/R) · (1/T₂ − 1/T₁)</div>
+        <ul class="vars">
+          <li><b>P₁, T₁</b> = presión y temperatura de ebullición conocidas (atm/100°C para agua)</li>
+          <li><b>P₂, T₂</b> = nueva presión y nueva temperatura de ebullición</li>
+          <li><b>ΔH<sub>vap</sub></b> = calor latente de vaporización (J/mol; agua: 40 700)</li>
+          <li><b>R</b> = 8.314 J/(mol·K)</li>
+        </ul>
+        <p><b>Significado:</b> con esta ecuación predices que el agua a 100 mbar hierve a ~46°C, y a 20 mbar a ~18°C. Es la base teórica de todo el simulador.</p>
+        <p><b>Misión:</b> ajusta la presión a 100 mbar. ¿A qué T hierve el agua? Verifícalo.</p>
+      `,
+      quiz:[
+        {p:'¿Qué predice Clausius-Clapeyron?', op:['El color del líquido','T de ebullición vs presión','El olor'], correcta:1},
+        {p:'¿Qué es ΔH<sub>vap</sub>?', op:['Calor para evaporar 1 mol','Volumen del vapor','Densidad'], correcta:0},
+      ],
+    },
+  },
+  {
+    liq:'etanol', tMax:40, manometro:'digital', pMax:50,
+    texto:'<b>Misión 19 · Calor latente:</b> Evapora etanol y siente la diferencia con el agua.',
+    leccion:{
+      titulo:'19 · Calor latente de vaporización',
+      contenido:`
+        <p>Es la energía que necesita 1 mol (o 1 kg) de líquido para pasar a vapor <b>sin cambiar de temperatura</b>.</p>
+        <div class="formula">Q = m · L<sub>v</sub></div>
+        <ul class="vars">
+          <li><b>Q</b> = energía total necesaria (J)</li>
+          <li><b>m</b> = masa evaporada (kg)</li>
+          <li><b>L<sub>v</sub></b> = calor latente específico (J/kg)</li>
+        </ul>
+        <p><b>Valores típicos:</b></p>
+        <ul class="vars">
+          <li>Agua: L<sub>v</sub> = 2.26 MJ/kg (¡muy alto!)</li>
+          <li>Etanol: 0.84 MJ/kg</li>
+          <li>DCM: 0.33 MJ/kg</li>
+        </ul>
+        <p><b>Significado:</b> el agua necesita mucha energía para evaporarse — por eso enfría tanto al sudar. El DCM se evapora con muy poco calor. Esto impacta directamente cuánto baño calefactor necesitas.</p>
+        <p><b>Misión:</b> compara con misiones previas: el etanol "responde" más rápido que el agua porque tiene menor L<sub>v</sub>.</p>
+      `,
+      quiz:[
+        {p:'¿Qué líquido tiene mayor calor latente?', op:['Agua','Etanol','DCM'], correcta:0},
+        {p:'Durante la evaporación, T del líquido:', op:['Sube','Se mantiene','Baja siempre'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'aceite', tMax:40, manometro:'digital', pMax:20, sinDescomp:true,
+    texto:'<b>Misión 20 · Diagrama de fases:</b> Mantente en la fase líquido-vapor a baja T.',
+    leccion:{
+      titulo:'20 · Diagrama de fases P-T',
+      contenido:`
+        <p>Cada sustancia tiene un mapa que muestra en qué fase (sólido, líquido o gas) se encuentra según P y T. Las líneas son <b>fronteras</b> donde coexisten dos fases.</p>
+        <div class="formula">Fases: Sólido | Líquido | Gas → separadas por curvas P(T)</div>
+        <ul class="vars">
+          <li><b>Punto triple</b>: P,T donde coexisten las 3 fases (agua: 0.01°C / 6.1 mbar)</li>
+          <li><b>Punto crítico</b>: más allá de este, líquido y gas se vuelven indistinguibles</li>
+          <li><b>Curva de saturación</b>: la línea líquido-vapor; ahí ocurre la ebullición</li>
+        </ul>
+        <p><b>Significado:</b> al hacer vacío te mueves <b>hacia la izquierda</b> en el diagrama P-T. Cruzas la curva de saturación a menor T → empieza la ebullición.</p>
+        <p><b>Misión:</b> evapora el aceite. Estás "navegando" el diagrama de fases.</p>
+      `,
+      quiz:[
+        {p:'¿Qué es el punto triple?', op:['Cualquier líquido','Coexisten sólido, líquido y gas','Un experimento'], correcta:1},
+        {p:'Al bajar P, te mueves en el diagrama:', op:['Hacia abajo','Hacia la izquierda','Hacia arriba'], correcta:0},
+      ],
+    },
+  },
+
+  // ===== ETAPA 6: Equipos y procesos (21-25) =====
+  {
+    liq:'agua', tMax:60, manometro:'diafragma', pMax:100,
+    texto:'<b>Misión 21 · Bombas:</b> Conoce qué bomba sirve para qué vacío.',
+    leccion:{
+      titulo:'21 · Tipos de bombas de vacío',
+      contenido:`
+        <p>No hay una bomba universal. Cada tecnología cubre un rango distinto:</p>
+        <div class="formula">Rango → Bomba apropiada</div>
+        <ul class="vars">
+          <li><b>Membrana</b>: 1013 a ~1 mbar. Seca, sin aceite, ideal para químicos corrosivos.</li>
+          <li><b>Rotativa de paletas</b>: 1013 a 10⁻³ mbar. Económica, requiere aceite que puede contaminar.</li>
+          <li><b>Roots</b>: amplificadora; necesita una bomba previa</li>
+          <li><b>Turbomolecular</b>: 10⁻³ a 10⁻⁹ mbar. Hélices a 60 000 rpm.</li>
+          <li><b>Difusión / Ion</b>: ultra-alto vacío para investigación</li>
+        </ul>
+        <p><b>Significado:</b> elegir mal la bomba arruina el proceso. Para evaporar solventes, la membrana basta. Para ultra-alto vacío en aceleradores, hace falta serie de bombas.</p>
+        <p><b>Misión:</b> aplica vacío bajo (1013-100 mbar). Una bomba de membrana lo lograría.</p>
+      `,
+      quiz:[
+        {p:'¿Qué bomba es seca y resiste corrosivos?', op:['Rotativa','Membrana','Turbomolecular'], correcta:1},
+        {p:'¿Para qué se usa una turbomolecular?', op:['Vacío bajo','Alto vacío','Comprimir aire'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'dcm', tMax:20, manometro:'digital', manometroObligatorio:true, pMax:30,
+    texto:'<b>Misión 22 · Trampa fría:</b> Captura el DCM antes de que dañe la bomba.',
+    leccion:{
+      titulo:'22 · Trampa fría (cold trap)',
+      contenido:`
+        <p>Entre el sistema y la bomba se coloca un recipiente sumergido en <b>nitrógeno líquido o hielo seco</b>. Los vapores se condensan antes de llegar a la bomba.</p>
+        <div class="formula">Vapor + Tfría → Líquido (queda atrapado)</div>
+        <ul class="vars">
+          <li><b>N₂ líquido</b>: −196°C; condensa casi todo</li>
+          <li><b>Hielo seco + acetona</b>: −78°C; barato y eficaz</li>
+          <li><b>Sin trampa</b>: los vapores destruyen el aceite y los sellos de la bomba</li>
+        </ul>
+        <p><b>Significado:</b> en química orgánica, evaporar solventes sin trampa es garantizado para arruinar la bomba en semanas. Es un <b>guardián</b> obligatorio.</p>
+        <p><b>Misión:</b> imagina que pones una trampa fría: ahora puedes evaporar DCM sin miedo. Logra hervirlo a temperatura muy baja.</p>
+      `,
+      quiz:[
+        {p:'¿Para qué sirve la trampa fría?', op:['Calentar el sistema','Condensar vapores antes de la bomba','Medir presión'], correcta:1},
+        {p:'¿A qué T condensa el N₂ líquido?', op:['0°C','−78°C','−196°C'], correcta:2},
+      ],
+    },
+  },
+  {
+    liq:'etanol', tMax:35, manometro:'digital', pMax:50,
+    texto:'<b>Misión 23 · Destilación fraccionada:</b> Separa componentes por punto de ebullición.',
+    leccion:{
+      titulo:'23 · Destilación fraccionada al vacío',
+      contenido:`
+        <p>Una columna de fraccionamiento separa una mezcla en componentes puros aprovechando que cada uno hierve a distinta T. <b>Bajo vacío</b>, los puntos de ebullición se acercan menos al de descomposición.</p>
+        <div class="formula">α = P°<sub>A</sub> / P°<sub>B</sub> (volatilidad relativa)</div>
+        <ul class="vars">
+          <li><b>α</b> = volatilidad relativa entre dos componentes</li>
+          <li><b>P°<sub>A,B</sub></b> = presiones de vapor puras de A y B</li>
+          <li>Si <b>α &gt; 1.1</b>, la separación es viable; si α → 1, son inseparables (azeótropo)</li>
+        </ul>
+        <p><b>Significado:</b> la industria del petróleo, perfumes, alcoholes y fármacos depende de fraccionar al vacío para no destruir productos termosensibles.</p>
+        <p><b>Misión:</b> evapora etanol simulando que es el primer componente a destilar. Vacío profundo y T baja.</p>
+      `,
+      quiz:[
+        {p:'¿Qué es la volatilidad relativa α?', op:['Razón de presiones de vapor','Densidad','Tiempo de destilación'], correcta:0},
+        {p:'Si α=1.0 entre dos componentes:', op:['Se separan muy bien','Son inseparables (azeótropo)','No existen'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'agua', tMax:25, manometro:'digital', manometroObligatorio:true, pMax:6,
+    texto:'<b>Misión 24 · Liofilización:</b> Sublima hielo en vacío profundo.',
+    leccion:{
+      titulo:'24 · Liofilización (freeze-drying)',
+      contenido:`
+        <p>Proceso de 3 etapas para conservar productos sensibles:</p>
+        <div class="formula">1) Congelar → 2) Sublimar primario → 3) Desorber secundario</div>
+        <ul class="vars">
+          <li><b>Congelación</b>: a −40°C o menos, todo el agua queda como hielo</li>
+          <li><b>Sublimación primaria</b>: vacío &lt; 6 mbar; hielo → vapor (95% del agua se va)</li>
+          <li><b>Desorción secundaria</b>: temperatura sube ligeramente; sale el 5% restante</li>
+        </ul>
+        <p><b>Significado:</b> vacunas, café, fresas para astronautas, productos farmacéuticos. El producto final tiene 1-3% de humedad y se conserva años a temperatura ambiente.</p>
+        <p><b>Misión:</b> baja la T del baño cerca del punto triple del agua (0°C) y aplica vacío extremo. Simulas el paso de sublimación.</p>
+      `,
+      quiz:[
+        {p:'¿Cuántas etapas tiene la liofilización?', op:['1','3','7'], correcta:1},
+        {p:'¿En la sublimación primaria, el agua pasa de:', op:['Líquido a gas','Hielo a vapor directamente','Vapor a líquido'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'etanol', tMax:30, manometro:'diafragma', pMax:30,
+    texto:'<b>Misión 25 · SpeedVac:</b> Concentra muestras pequeñas con vacío + centrifugación.',
+    leccion:{
+      titulo:'25 · Concentrador al vacío (SpeedVac)',
+      contenido:`
+        <p>Equipo de laboratorio biológico que combina <b>centrifugación + vacío + calor suave</b> para concentrar muestras pequeñas (μL a mL) sin pérdida.</p>
+        <div class="formula">Fuerza-g + Vacío → evaporación dirigida al fondo</div>
+        <ul class="vars">
+          <li><b>Centrifugación</b> mantiene la muestra en el fondo del tubo</li>
+          <li><b>Vacío</b> baja el punto de ebullición</li>
+          <li><b>Calor suave</b> (~30-40°C) acelera sin dañar proteínas/ADN</li>
+        </ul>
+        <p><b>Significado:</b> indispensable en biología molecular, proteómica, química combinatoria. Sin SpeedVac no existirían pipelines modernos de cribado de fármacos.</p>
+        <p><b>Misión:</b> evapora etanol simulando la concentración de una muestra biológica. Mantén T &lt; 30°C.</p>
+      `,
+      quiz:[
+        {p:'¿Qué combina un SpeedVac?', op:['Solo vacío','Centrifugación + vacío + calor suave','Solo centrifugación'], correcta:1},
+        {p:'¿Para qué sirve?', op:['Mezclar reactivos','Concentrar muestras pequeñas','Filtrar gases'], correcta:1},
+      ],
+    },
+  },
+
+  // ===== ETAPA 7: Aplicaciones industriales y seguridad (26-30) =====
+  {
+    liq:'agua', tMax:50, manometro:'diferencial', pMax:200,
+    texto:'<b>Misión 26 · Büchner:</b> Filtración al vacío. Δp acelera el paso del líquido.',
+    leccion:{
+      titulo:'26 · Filtración Büchner al vacío',
+      contenido:`
+        <p>Para filtrar sólidos finos o muy pegajosos, la gravedad es lenta. Aplicar vacío bajo el embudo Büchner acelera dramáticamente el proceso.</p>
+        <div class="formula">Q = (A · ΔP) / (μ · R<sub>m</sub>)  — Darcy</div>
+        <ul class="vars">
+          <li><b>Q</b> = caudal de filtrado (m³/s)</li>
+          <li><b>A</b> = área del filtro (m²)</li>
+          <li><b>ΔP</b> = diferencia de presión a través del filtro (Pa)</li>
+          <li><b>μ</b> = viscosidad del líquido (Pa·s)</li>
+          <li><b>R<sub>m</sub></b> = resistencia del medio filtrante (m⁻¹)</li>
+        </ul>
+        <p><b>Significado:</b> doblar ΔP duplica el caudal. Por eso la filtración Büchner con vacío de 200 mbar separa en segundos lo que tardaría horas por gravedad.</p>
+        <p><b>Misión:</b> usa el manómetro diferencial para medir ΔP. Aplica vacío bajo para acelerar la filtración.</p>
+      `,
+      quiz:[
+        {p:'Si duplicas ΔP en una filtración Büchner:', op:['Caudal se duplica','Caudal se reduce','No cambia'], correcta:0},
+        {p:'¿Quién describió esta ley?', op:['Newton','Darcy','Bernoulli'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'agua', tMax:45, manometro:'digital', pMax:80,
+    texto:'<b>Misión 27 · Desgasificación:</b> Saca el aire disuelto del agua antes de un análisis.',
+    leccion:{
+      titulo:'27 · Desgasificación de líquidos',
+      contenido:`
+        <p>Los líquidos contienen gases disueltos (O₂, N₂, CO₂). En cromatografía HPLC, calderas industriales o cultivos celulares, esos gases generan burbujas y arruinan medidas. Se eliminan con vacío.</p>
+        <div class="formula">Ley de Henry: C = k<sub>H</sub> · P</div>
+        <ul class="vars">
+          <li><b>C</b> = concentración del gas disuelto (mol/L)</li>
+          <li><b>k<sub>H</sub></b> = constante de Henry específica del gas/disolvente</li>
+          <li><b>P</b> = presión parcial del gas sobre el líquido</li>
+        </ul>
+        <p><b>Significado:</b> al bajar P sobre el líquido, baja proporcionalmente la C de gas disuelto. Por eso al destapar un refresco escapa CO₂ — y por eso desgasificar agua HPLC requiere vacío.</p>
+        <p><b>Misión:</b> aplica vacío moderado al agua. Imagina que estás preparando solvente para HPLC.</p>
+      `,
+      quiz:[
+        {p:'¿Qué dice la Ley de Henry?', op:['T = constante','C disuelta ∝ P parcial','V = nRT'], correcta:1},
+        {p:'¿Por qué desgasificar agua para HPLC?', op:['Por estética','Evitar burbujas en columna','Calentarla'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'aceite', tMax:45, manometro:'diafragma', pMax:50,
+    texto:'<b>Misión 28 · Envasado al vacío:</b> Conserva alimentos sin oxígeno.',
+    leccion:{
+      titulo:'28 · Envasado al vacío industrial',
+      contenido:`
+        <p>Eliminar O₂ de un envase frena oxidación, ranciedad y crecimiento de bacterias aerobias. El alimento dura hasta 5× más.</p>
+        <div class="formula">Vida útil ∝ 1 / [O₂]<sub>residual</sub></div>
+        <ul class="vars">
+          <li><b>[O₂]<sub>residual</sub></b> = concentración de oxígeno tras envasar</li>
+          <li>Vacío típico: 50-100 mbar; reduce O₂ a ~1% del original</li>
+          <li>Atmósfera modificada (MAP): vacío + N₂ o CO₂ inyectado</li>
+        </ul>
+        <p><b>Significado:</b> jamones curados, pescados frescos, café molido — toda la industria alimentaria depende de bombas de vacío industriales. Sin ellas, cadena de frío y logística colapsarían.</p>
+        <p><b>Misión:</b> aplica vacío moderado sobre un aceite (simulando un alimento). No necesitas hervirlo — solo extraer el aire de su entorno.</p>
+      `,
+      quiz:[
+        {p:'¿Cómo extiende vida el envasado al vacío?', op:['Calienta el producto','Elimina O₂ y frena oxidación','Agrega agua'], correcta:1},
+        {p:'¿Qué es MAP?', op:['Mapa de proceso','Modified Atmosphere Packaging','Marca de bomba'], correcta:1},
+      ],
+    },
+  },
+  {
+    liq:'agua', tMax:55, manometro:'digital', pMax:100,
+    texto:'<b>Misión 29 · Seguridad:</b> Evita implosión, bumping y proyecciones.',
+    leccion:{
+      titulo:'29 · Riesgos del trabajo en vacío',
+      contenido:`
+        <p>Tres riesgos clásicos del laboratorio en vacío:</p>
+        <div class="formula">Riesgos = {Implosión, Bumping, Succión}</div>
+        <ul class="vars">
+          <li><b>Implosión</b>: vidrio rajado o de mala calidad colapsa hacia adentro por la presión externa. Usa solo vidrio borosilicato grueso.</li>
+          <li><b>Bumping</b> (ebullición violenta): el líquido sobrecalentado explota en una sola burbuja gigante. Se evita con cuerpos de ebullición o agitación.</li>
+          <li><b>Succión</b>: si la presión cae demasiado rápido, líquidos finos pueden absorberse hacia la bomba.</li>
+        </ul>
+        <p><b>Significado:</b> el vacío parece "más seguro" porque no hay presión positiva, pero genera 1013 mbar de empuje desde fuera. Un matraz colapsando es proyectil de vidrio.</p>
+        <p><b>Misión:</b> opera con cuidado. Esta misión ejecuta una operación segura.</p>
+      `,
+      quiz:[
+        {p:'¿Qué es el bumping?', op:['Tipo de bomba','Ebullición violenta súbita','Marca de vidrio'], correcta:1},
+        {p:'¿Cómo prevenir implosión?', op:['Vidrio borosilicato grueso','Plástico','Calentar todo'], correcta:0},
+      ],
+    },
+  },
+  {
+    liq:'aceite', tMax:35, manometro:'digital', manometroObligatorio:true, pMax:10, sinDescomp:true,
+    texto:'<b>Misión 30 · Maestro de laboratorio:</b> Diseña y ejecuta un sistema completo de vacío.',
+    leccion:{
+      titulo:'30 · Diseño integral de un sistema de vacío',
+      contenido:`
+        <p>Un proceso real combina <b>todos</b> los elementos vistos:</p>
+        <div class="formula">Sistema = Bomba + Trampa + Manómetro + Recipiente + Control</div>
+        <ul class="vars">
+          <li><b>Bomba</b>: dimensionada al volumen y al vacío objetivo</li>
+          <li><b>Trampa fría</b>: protege la bomba de solventes</li>
+          <li><b>Manómetro</b>: compatible con el rango y el medio</li>
+          <li><b>Recipiente</b>: vidrio borosilicato grueso o acero</li>
+          <li><b>Control</b>: válvula de aireación, regulador, alarmas</li>
+        </ul>
+        <p><b>Significado:</b> diseñar es elegir compatibilidades, no piezas individuales. Un eslabón mal elegido arruina toda la cadena. El experto se distingue por <b>pensar el sistema</b>, no las partes.</p>
+        <p><b>Misión final:</b> aceite esencial a ≤35°C, vacío profundo (P&lt;10 mbar), sin descomposición, manómetro apto. Demuestra todo lo aprendido. 🏆</p>
+      `,
+      quiz:[
+        {p:'¿Qué define a un sistema de vacío bien diseñado?', op:['La marca de la bomba','Compatibilidad entre todos los componentes','El precio'], correcta:1},
+        {p:'Si falla un solo componente del sistema:', op:['No pasa nada','Todo el proceso falla','Se compensa solo'], correcta:1},
+      ],
+    },
+  },
+];
+
+// ---------- ÁUDIO (Web Audio API, sin archivos) ----------
+let audioCtx = null;
+function audio(){
+  if(!estado.sonidoOn) return null;
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+    catch(e){ return null; }
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tono(freq, dur=0.15, tipo='sine', vol=0.15){
+  const ctx = audio(); if(!ctx) return;
+  const osc = ctx.createOscillator();
+  const gan = ctx.createGain();
+  osc.type = tipo; osc.frequency.value = freq;
+  gan.gain.setValueAtTime(0, ctx.currentTime);
+  gan.gain.linearRampToValueAtTime(vol, ctx.currentTime+0.01);
+  gan.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+dur);
+  osc.connect(gan); gan.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime+dur);
+}
+function sonidoBomba(){
+  // ruido + tono bajo modulado
+  const ctx = audio(); if(!ctx) return null;
+  const osc = ctx.createOscillator();
+  const gan = ctx.createGain();
+  const lfo = ctx.createOscillator();
+  const lfoG = ctx.createGain();
+  osc.type='sawtooth'; osc.frequency.value=55;
+  lfo.frequency.value=6; lfoG.gain.value=10;
+  lfo.connect(lfoG); lfoG.connect(osc.frequency);
+  gan.gain.value = 0.04;
+  osc.connect(gan); gan.connect(ctx.destination);
+  osc.start(); lfo.start();
+  return {osc, lfo, gan};
+}
+let bombaSnd = null;
+function sonidoBurbuja(){ tono(180+Math.random()*120,0.08,'sine',0.08); }
+function sonidoExito(){ tono(660,0.12,'sine',0.18); setTimeout(()=>tono(880,0.18,'sine',0.18),100); }
+function sonidoLogro(){
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tono(f,0.16,'triangle',0.18),i*90));
+}
+function sonidoError(){ tono(200,0.18,'square',0.12); }
+function sonidoClick(){ tono(800,0.04,'sine',0.08); }
+
+// ---------- CANVAS ----------
+const lienzo = document.getElementById('lienzo');
+const ctx = lienzo.getContext('2d');
+let W=0, H=0, dpr=1;
+
+function ajustarLienzo(){
+  dpr = window.devicePixelRatio || 1;
+  const rect = lienzo.getBoundingClientRect();
+  W = rect.width; H = rect.height;
+  lienzo.width = W * dpr; lienzo.height = H * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', ajustarLienzo);
+new ResizeObserver(ajustarLienzo).observe(lienzo);
+ajustarLienzo();
+
+// Partículas: burbujas (en el líquido) y vapor (sobre el líquido y subiendo al condensador)
+const burbujas = [];
+const vapores = [];
+
+function spawnBurbuja(cx, cy, radio){
+  burbujas.push({
+    x: cx + (Math.random()-0.5)*radio*0.7,
+    y: cy + radio*0.6,
+    r: 2 + Math.random()*4,
+    vy: -0.4 - Math.random()*0.8,
+    vida: 0,
+    maxVida: 60 + Math.random()*40,
+  });
+}
+function spawnVapor(cx, cy){
+  vapores.push({
+    x: cx + (Math.random()-0.5)*30,
+    y: cy,
+    r: 4 + Math.random()*6,
+    vx: (Math.random()-0.5)*0.4,
+    vy: -0.6 - Math.random()*0.8,
+    vida: 0,
+    maxVida: 110 + Math.random()*40,
+  });
+}
+
+// Cálculo de presión a partir del vacío
+function presionActual(){
+  // 0% → 1013 mbar; 100% → 10 mbar (escala suavizada exponencial)
+  if(!estado.bombaOn) return 1013;
+  const v = estado.vacio/100;
+  // mezcla lineal-exp para dar sensación de bomba real
+  return Math.max(10, 1013 * Math.pow(0.01, v));
+}
+
+// Lectura del manómetro según el tipo, su rango y precisión.
+// Devuelve {texto, valor, fueraRango}. Si está dañado: "ERROR".
+function lecturaManometro(P){
+  if(estado.manometroDanado){
+    return {texto:'ERR', valor:NaN, fueraRango:true, error:true};
+  }
+  const M = MANOMETROS[estado.manometro];
+  // Si la presión real está fuera del rango del manómetro: muestra ---
+  if(P < M.rango[0] || P > M.rango[1]){
+    return {texto:'---', valor:NaN, fueraRango:true};
+  }
+  // Ruido de precisión: ±precision% del fondo de escala
+  const ruido = (Math.random()-0.5) * 2 * (M.precision/100) * M.rango[1];
+  const lectura = P + ruido;
+  // El digital muestra 1 decimal si P<100; los analógicos redondean
+  if(estado.manometro==='digital'){
+    return {texto: lectura<100 ? lectura.toFixed(1) : Math.round(lectura).toLocaleString('es'),
+            valor:lectura, fueraRango:false};
+  }
+  // Tubo en U: lectura como "mmHg" típica
+  if(estado.manometro==='tuboU'){
+    const mmHg = lectura/1.333;
+    return {texto: Math.round(mmHg)+' mmHg', valor:lectura, fueraRango:false, esMmHg:true};
+  }
+  return {texto: Math.round(lectura).toLocaleString('es'), valor:lectura, fueraRango:false};
+}
+
+// Verifica si el manómetro elegido es apto para el líquido (corrosivos)
+function manometroDanaPor(liq){
+  const L = LIQUIDOS[liq];
+  const M = MANOMETROS[estado.manometro];
+  return L.corrosivo && !M.corrosivos;
+}
+
+// Punto de ebullición ajustado por presión (Clausius–Clapeyron simplificado)
+// Aproximación didáctica: Tb(P) ≈ Tb_atm * (ln P / ln 1013), normalizado.
+// Más práctico: usamos relación lineal-log con valores anclados conocidos.
+function puntoEbull(){
+  const L = LIQUIDOS[estado.liquido];
+  const P = presionActual(); // mbar
+  // Tabla didáctica anclada a valores reales:
+  // Para agua: 1013→100, 100→46, 30→24, 10→7
+  // Usamos forma: Tb = a*ln(P) + b ajustada al líquido
+  // Calculamos a partir de Tb_atm y un Tb a 100 mbar conocido (estimaciones):
+  const Tb_atm = L.peb_atm;
+  // Aprox: a 100 mbar la T baja ~54°C para agua (de 100→46). Aplicamos misma razón.
+  const reduccion100 = 54 * (Tb_atm/100); // proporcional
+  const Tb_100 = Tb_atm - reduccion100;
+  // Regresión log: Tb = a*ln(P) + b
+  // Con P1=1013→Tb_atm, P2=100→Tb_100
+  const a = (Tb_atm - Tb_100) / (Math.log(1013) - Math.log(100));
+  const b = Tb_atm - a * Math.log(1013);
+  return a * Math.log(P) + b;
+}
+
+// ---------- DIBUJO ----------
+function dibujar(){
+  ctx.clearRect(0,0,W,H);
+
+  // Fondo de la mesa (mármol sutil)
+  const mesaY = H*0.85;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillRect(0, mesaY, W, H-mesaY);
+
+  // Bomba de vacío (a la izquierda)
+  dibujarBomba(W*0.12, mesaY-30);
+
+  // Tubería que conecta
+  dibujarTuberia();
+
+  // Matraz central (Kitasato/erlenmeyer)
+  dibujarMatraz(W*0.5, mesaY);
+
+  // Manómetro
+  dibujarManometro(W*0.85, mesaY-50);
+
+  // Lectura digital flotante (siempre encima)
+  // se actualiza en HTML; aquí no la dibujamos
+}
+
+function dibujarBomba(cx, cy){
+  const w=70, h=50;
+  // cuerpo
+  ctx.fillStyle = '#374151';
+  ctx.strokeStyle = '#9CA3AF'; ctx.lineWidth=1.5;
+  redondear(cx-w/2, cy-h, w, h, 6, true, true);
+  // pantalla
+  ctx.fillStyle = estado.bombaOn ? '#10B981' : '#1F2937';
+  ctx.fillRect(cx-w/2+8, cy-h+8, w-16, 14);
+  ctx.fillStyle = '#fff'; ctx.font='bold 9px monospace';
+  ctx.textAlign='center';
+  ctx.fillText(estado.bombaOn?'ON':'OFF', cx, cy-h+18);
+  // botón
+  ctx.beginPath();
+  ctx.arc(cx, cy-12, 6, 0, Math.PI*2);
+  ctx.fillStyle = estado.bombaOn ? '#EF4444' : '#6B7280';
+  ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1; ctx.stroke();
+  // etiqueta
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font='9px sans-serif';
+  ctx.fillText('BOMBA', cx, cy+10);
+
+  // animación rotación si está encendida
+  if(estado.bombaOn){
+    const t = Date.now()/200;
+    ctx.save();
+    ctx.translate(cx+w/2-6, cy-h/2-2);
+    ctx.rotate(t);
+    ctx.strokeStyle = '#FBBF24';
+    ctx.lineWidth=1.5;
+    for(let i=0;i<4;i++){
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(Math.cos(i*Math.PI/2)*4, Math.sin(i*Math.PI/2)*4);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function dibujarTuberia(){
+  const y1 = H*0.85 - 50;
+  ctx.strokeStyle = '#6B7280';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(W*0.12+35, y1);
+  ctx.lineTo(W*0.5-50, y1);
+  ctx.stroke();
+  // segmentos
+  ctx.strokeStyle = '#9CA3AF';
+  ctx.lineWidth = 1;
+  for(let x=W*0.15; x<W*0.45; x+=12){
+    ctx.beginPath();
+    ctx.moveTo(x, y1-3);
+    ctx.lineTo(x, y1+3);
+    ctx.stroke();
+  }
+}
+
+function dibujarMatraz(cx, baseY){
+  const L = LIQUIDOS[estado.liquido];
+  const altoMatraz = Math.min(180, H*0.55);
+  const anchoCuello = 26;
+  const anchoCuerpo = 80;
+  const cuelloAlto = 50;
+
+  // base del soporte
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(cx-50, baseY-4, 100, 6);
+  ctx.beginPath();
+  ctx.arc(cx, baseY-2, 4, 0, Math.PI*2);
+  ctx.fillStyle = '#94A3B8';
+  ctx.fill();
+
+  // baño calefactor (placa)
+  const tNorm = Math.min(1, (estado.tempBano-20)/100);
+  const rPlaca = Math.floor(60 + tNorm*195);
+  const gPlaca = Math.floor(60 + (1-tNorm)*30);
+  ctx.fillStyle = `rgb(${rPlaca},${gPlaca},60)`;
+  redondear(cx-50, baseY-14, 100, 10, 3, true, false);
+  // resplandor de calor
+  if(estado.tempBano>40){
+    const glow = (estado.tempBano-40)/80;
+    ctx.fillStyle = `rgba(255,100,0,${glow*0.3})`;
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY-9, 60, 8, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // vidrio del matraz (forma de matraz Kitasato simplificado)
+  ctx.save();
+  ctx.translate(cx, baseY-16);
+  // cuerpo
+  ctx.beginPath();
+  ctx.moveTo(-anchoCuerpo/2, 0);
+  ctx.lineTo(-anchoCuerpo/2, -altoMatraz*0.6);
+  ctx.quadraticCurveTo(-anchoCuerpo/2, -altoMatraz*0.7, -anchoCuello/2, -altoMatraz*0.72);
+  ctx.lineTo(-anchoCuello/2, -altoMatraz*0.72-cuelloAlto);
+  ctx.lineTo(anchoCuello/2, -altoMatraz*0.72-cuelloAlto);
+  ctx.lineTo(anchoCuello/2, -altoMatraz*0.72);
+  ctx.quadraticCurveTo(anchoCuerpo/2, -altoMatraz*0.7, anchoCuerpo/2, -altoMatraz*0.6);
+  ctx.lineTo(anchoCuerpo/2, 0);
+  ctx.closePath();
+
+  // relleno (gradiente vidrio)
+  const grad = ctx.createLinearGradient(-anchoCuerpo/2,0,anchoCuerpo/2,0);
+  grad.addColorStop(0,'rgba(180,220,255,0.18)');
+  grad.addColorStop(0.5,'rgba(255,255,255,0.05)');
+  grad.addColorStop(1,'rgba(180,220,255,0.18)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // líquido dentro
+  const nivelLiq = altoMatraz*0.4;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-anchoCuerpo/2, 0);
+  ctx.lineTo(-anchoCuerpo/2, -nivelLiq);
+  ctx.lineTo(anchoCuerpo/2, -nivelLiq);
+  ctx.lineTo(anchoCuerpo/2, 0);
+  ctx.closePath();
+  ctx.clip();
+  // color del líquido
+  const dañado = estado.descomposicion>30;
+  const colorLiq = dañado ? '#92400E' : L.color;
+  ctx.fillStyle = colorLiq;
+  ctx.fillRect(-anchoCuerpo/2, -nivelLiq, anchoCuerpo, nivelLiq);
+  // ola en superficie
+  const olaY = -nivelLiq + Math.sin(Date.now()/300)*1.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(-anchoCuerpo/2, olaY);
+  for(let x=-anchoCuerpo/2; x<=anchoCuerpo/2; x+=4){
+    ctx.lineTo(x, olaY + Math.sin(x*0.15+Date.now()/200)*1.5);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // contorno del matraz
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // brillo del vidrio
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-anchoCuerpo/2+8, -altoMatraz*0.5);
+  ctx.lineTo(-anchoCuerpo/2+8, -altoMatraz*0.15);
+  ctx.stroke();
+
+  // tubo lateral (conexión a vacío)
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-anchoCuerpo/2, -altoMatraz*0.55);
+  ctx.lineTo(-anchoCuerpo/2-25, -altoMatraz*0.55);
+  ctx.lineTo(-anchoCuerpo/2-25, -altoMatraz*0.55-10);
+  ctx.stroke();
+
+  // burbujas dentro del líquido
+  const yLiq0 = -nivelLiq;
+  for(let i=burbujas.length-1; i>=0; i--){
+    const b = burbujas[i];
+    b.y += b.vy;
+    b.vida++;
+    if(b.y < yLiq0 || b.vida > b.maxVida){
+      burbujas.splice(i,1);
+      continue;
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth=0.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // vapor saliendo del cuello hacia arriba
+  const cuelloTopY = baseY-16-altoMatraz*0.72-cuelloAlto;
+  for(let i=vapores.length-1; i>=0; i--){
+    const v = vapores[i];
+    v.x += v.vx;
+    v.y += v.vy;
+    v.vida++;
+    if(v.vida > v.maxVida || v.y < 30){
+      vapores.splice(i,1);
+      continue;
+    }
+    const a = 1 - v.vida/v.maxVida;
+    const grow = 1 + v.vida/v.maxVida*1.5;
+    ctx.fillStyle = `rgba(255,255,255,${a*0.5})`;
+    ctx.beginPath();
+    ctx.arc(v.x, v.y, v.r*grow, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // etiqueta del matraz
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font='10px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('MATRAZ', cx, baseY+14);
+}
+
+function dibujarManometro(cx, cy){
+  const tipo = estado.manometro;
+  if(tipo === 'tuboU')         return dibujarManoTuboU(cx, cy);
+  if(tipo === 'digital')       return dibujarManoDigital(cx, cy);
+  if(tipo === 'diafragma')     return dibujarManoDiafragma(cx, cy);
+  if(tipo === 'diferencial')   return dibujarManoDiferencial(cx, cy);
+  return dibujarManoBourdon(cx, cy);  // por defecto
+}
+
+// Bourdon (esfera redonda con aguja)
+function dibujarManoBourdon(cx, cy){
+  const r = 28;
+  const P = presionActual();
+  const lect = lecturaManometro(P);
+  // marco
+  ctx.fillStyle = '#1F2937';
+  ctx.beginPath(); ctx.arc(cx, cy, r+3, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#FBBF24'; ctx.lineWidth=1.5; ctx.stroke();
+  // esfera
+  ctx.fillStyle = estado.manometroDanado ? '#FCA5A5' : '#F8FAFC';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  // arco escala
+  ctx.strokeStyle = '#475569'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r-5, Math.PI*0.8, Math.PI*0.2, false); ctx.stroke();
+  // marcas
+  ctx.fillStyle = '#1F2937';
+  for(let i=0;i<=10;i++){
+    const ang = Math.PI*0.8 + i*(Math.PI*1.4/10);
+    const x1 = cx + Math.cos(ang)*(r-5);
+    const y1 = cy + Math.sin(ang)*(r-5);
+    const x2 = cx + Math.cos(ang)*(r-9);
+    const y2 = cy + Math.sin(ang)*(r-9);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  // aguja
+  if(!estado.manometroDanado){
+    const norm = lect.fueraRango ? 0 : Math.log(P)/Math.log(1013);
+    const ang = Math.PI*0.8 + Math.max(0,Math.min(1,norm))*(Math.PI*1.4);
+    ctx.strokeStyle = '#DC2626'; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(ang)*(r-8), cy+Math.sin(ang)*(r-8));
+    ctx.stroke();
+  } else {
+    // marca de daño
+    ctx.strokeStyle = '#DC2626'; ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(cx-r*0.5, cy-r*0.5); ctx.lineTo(cx+r*0.5, cy+r*0.5);
+    ctx.moveTo(cx+r*0.5, cy-r*0.5); ctx.lineTo(cx-r*0.5, cy+r*0.5);
+    ctx.stroke();
+  }
+  // centro
+  ctx.fillStyle = '#1F2937';
+  ctx.beginPath(); ctx.arc(cx,cy,3,0,Math.PI*2); ctx.fill();
+  // etiqueta
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('BOURDON', cx, cy+r+12);
+}
+
+// Tubo en U (vidrio doblado con líquido coloreado)
+function dibujarManoTuboU(cx, cy){
+  const ancho = 30, alto = 50;
+  const P = presionActual();
+  const lect = lecturaManometro(P);
+  // soporte
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(cx-25, cy+alto/2, 50, 4);
+  // tubo de vidrio (forma U)
+  ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth=2;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(cx-ancho/2, cy-alto/2);
+  ctx.lineTo(cx-ancho/2, cy+alto/2-6);
+  ctx.quadraticCurveTo(cx-ancho/2, cy+alto/2, cx-ancho/2+6, cy+alto/2);
+  ctx.lineTo(cx+ancho/2-6, cy+alto/2);
+  ctx.quadraticCurveTo(cx+ancho/2, cy+alto/2, cx+ancho/2, cy+alto/2-6);
+  ctx.lineTo(cx+ancho/2, cy-alto/2);
+  ctx.stroke();
+  // mercurio dentro: diferencia de altura proporcional a Δp con la atmosférica
+  // Δh = (1013 - P)/1013 * altoUtil
+  const altoUtil = alto - 14;
+  const dh = lect.fueraRango ? altoUtil*0.5 : ((1013-P)/1013) * altoUtil;
+  const yIzq = cy + altoUtil/2 - dh/2;       // sube si vacío
+  const yDer = cy + altoUtil/2 + dh/2;       // baja si vacío (lado conectado al sistema)
+  // Aclaración: el lado derecho conecta al sistema. Si hay vacío, el mercurio sube al lado del vacío.
+  // Para una representación didáctica clara usamos:
+  ctx.fillStyle = '#9CA3AF';  // mercurio
+  // columna izquierda
+  ctx.beginPath();
+  ctx.rect(cx-ancho/2+2, yIzq, ancho/2-4, cy+altoUtil/2 - yIzq);
+  ctx.fill();
+  // columna derecha
+  ctx.beginPath();
+  ctx.rect(cx+3, yDer, ancho/2-4, cy+altoUtil/2 - yDer);
+  ctx.fill();
+  // base (curva inferior llena)
+  ctx.fillStyle = '#9CA3AF';
+  ctx.fillRect(cx-ancho/2+2, cy+altoUtil/2-2, ancho-4, 6);
+  // escala
+  ctx.strokeStyle = '#475569'; ctx.lineWidth=0.6;
+  for(let i=0;i<5;i++){
+    const y = cy-alto/2+8+i*((altoUtil)/4);
+    ctx.beginPath();
+    ctx.moveTo(cx+ancho/2+2, y);
+    ctx.lineTo(cx+ancho/2+6, y);
+    ctx.stroke();
+  }
+  // brillo del vidrio
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx-ancho/2+2, cy-alto/2+4);
+  ctx.lineTo(cx-ancho/2+2, cy+alto/2-10);
+  ctx.stroke();
+  // etiqueta
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('TUBO EN U', cx, cy+alto/2+16);
+}
+
+// Digital (display LED rectangular)
+function dibujarManoDigital(cx, cy){
+  const w = 64, h = 44;
+  const P = presionActual();
+  const lect = lecturaManometro(P);
+  // marco
+  ctx.fillStyle = '#1F2937';
+  redondear(cx-w/2, cy-h/2, w, h, 6, true, false);
+  ctx.strokeStyle = '#A78BFA'; ctx.lineWidth=1.5;
+  redondear(cx-w/2, cy-h/2, w, h, 6, false, true);
+  // pantalla
+  ctx.fillStyle = estado.manometroDanado ? '#7F1D1D' : '#052e16';
+  redondear(cx-w/2+5, cy-h/2+5, w-10, h-18, 3, true, false);
+  // texto LED
+  ctx.fillStyle = estado.manometroDanado ? '#FCA5A5' : '#86efac';
+  ctx.font='bold 14px "Courier New",monospace';
+  ctx.textAlign='center';
+  const txt = lect.error ? 'ERROR' : lect.fueraRango ? '---' : lect.texto.replace(' mmHg','');
+  ctx.fillText(txt, cx, cy-h/2+18);
+  // unidad
+  ctx.fillStyle = '#a16207';
+  ctx.font='7px sans-serif';
+  ctx.fillText(lect.esMmHg ? 'mmHg' : 'mbar', cx, cy-h/2+26);
+  // botones
+  for(let i=0;i<3;i++){
+    ctx.fillStyle = '#374151';
+    ctx.beginPath();
+    ctx.arc(cx-12+i*12, cy+h/2-7, 3, 0, Math.PI*2);
+    ctx.fill();
+  }
+  // led indicador (parpadeo si conectado)
+  ctx.fillStyle = estado.manometroDanado ? '#DC2626' : (Math.sin(Date.now()/300)>0 ? '#22C55E' : '#16A34A');
+  ctx.beginPath();
+  ctx.arc(cx+w/2-7, cy-h/2+7, 2, 0, Math.PI*2);
+  ctx.fill();
+  // etiqueta
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('DIGITAL ±0.1%', cx, cy+h/2+12);
+}
+
+// Diafragma (carcasa más robusta con membrana visible)
+function dibujarManoDiafragma(cx, cy){
+  const r = 28;
+  const P = presionActual();
+  const lect = lecturaManometro(P);
+  // marco grueso (sanitario)
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath(); ctx.arc(cx, cy, r+5, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#34D399'; ctx.lineWidth=2; ctx.stroke();
+  // anillo metálico
+  ctx.strokeStyle = '#94A3B8'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r+1, 0, Math.PI*2); ctx.stroke();
+  // esfera
+  ctx.fillStyle = estado.manometroDanado ? '#FCA5A5' : '#ECFDF5';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  // textura de diafragma (líneas concéntricas suaves)
+  ctx.strokeStyle = 'rgba(52,211,153,0.18)'; ctx.lineWidth=0.5;
+  for(let i=1;i<=3;i++){
+    ctx.beginPath(); ctx.arc(cx, cy, r-4-i*5, 0, Math.PI*2); ctx.stroke();
+  }
+  // arco escala
+  ctx.strokeStyle = '#065F46'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, r-5, Math.PI*0.8, Math.PI*0.2, false); ctx.stroke();
+  for(let i=0;i<=8;i++){
+    const ang = Math.PI*0.8 + i*(Math.PI*1.4/8);
+    const x1 = cx + Math.cos(ang)*(r-5);
+    const y1 = cy + Math.sin(ang)*(r-5);
+    const x2 = cx + Math.cos(ang)*(r-8);
+    const y2 = cy + Math.sin(ang)*(r-8);
+    ctx.strokeStyle = '#065F46'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  // aguja
+  if(!estado.manometroDanado){
+    const norm = lect.fueraRango ? 0 : Math.log(P)/Math.log(1013);
+    const ang = Math.PI*0.8 + Math.max(0,Math.min(1,norm))*(Math.PI*1.4);
+    ctx.strokeStyle = '#065F46'; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(ang)*(r-9), cy+Math.sin(ang)*(r-9));
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#DC2626'; ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(cx-r*0.5, cy-r*0.5); ctx.lineTo(cx+r*0.5, cy+r*0.5);
+    ctx.moveTo(cx+r*0.5, cy-r*0.5); ctx.lineTo(cx-r*0.5, cy+r*0.5);
+    ctx.stroke();
+  }
+  // centro
+  ctx.fillStyle = '#065F46';
+  ctx.beginPath(); ctx.arc(cx,cy,3,0,Math.PI*2); ctx.fill();
+  // etiqueta
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('DIAFRAGMA', cx, cy+r+15);
+}
+
+// Diferencial (dos esferas conectadas)
+function dibujarManoDiferencial(cx, cy){
+  const r = 18;
+  const P = presionActual();
+  const lect = lecturaManometro(P);
+  // dos esferas: alta (atmosférica de referencia) y baja (sistema)
+  // tubo conector
+  ctx.strokeStyle = '#F472B6'; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(cx-r-2, cy); ctx.lineTo(cx+r+2, cy);
+  ctx.stroke();
+  // esfera A (referencia ATM)
+  ctx.fillStyle = '#1F2937';
+  ctx.beginPath(); ctx.arc(cx-22, cy, r+2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#FCE7F3';
+  ctx.beginPath(); ctx.arc(cx-22, cy, r, 0, Math.PI*2); ctx.fill();
+  // marca centro A
+  ctx.fillStyle = '#831843';
+  ctx.font='bold 9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('ATM', cx-22, cy+3);
+  // esfera B (sistema)
+  ctx.fillStyle = '#1F2937';
+  ctx.beginPath(); ctx.arc(cx+22, cy, r+2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = estado.manometroDanado ? '#FCA5A5' : '#FCE7F3';
+  ctx.beginPath(); ctx.arc(cx+22, cy, r, 0, Math.PI*2); ctx.fill();
+  // aguja indicadora central (muestra Δp)
+  const dp = 1013 - P;
+  const dpNorm = Math.max(-1, Math.min(1, dp/1000));
+  ctx.strokeStyle = '#BE185D'; ctx.lineWidth=2;
+  ctx.beginPath();
+  const ang = -Math.PI/2 + dpNorm*Math.PI/3;
+  ctx.moveTo(cx+22, cy);
+  ctx.lineTo(cx+22+Math.cos(ang)*(r-4), cy+Math.sin(ang)*(r-4));
+  ctx.stroke();
+  ctx.fillStyle = '#831843';
+  ctx.beginPath(); ctx.arc(cx+22, cy, 2, 0, Math.PI*2); ctx.fill();
+  // etiqueta
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Δp = '+Math.round(dp)+' mbar', cx, cy+r+12);
+  ctx.fillText('DIFERENCIAL', cx, cy+r+22);
+}
+
+function redondear(x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+  if(fill) ctx.fill();
+  if(stroke) ctx.stroke();
+}
+
+// ---------- LÓGICA DE SIMULACIÓN ----------
+function tick(){
+  // Lectura del punto de ebullición actual
+  const Tb = puntoEbull();
+  const L = LIQUIDOS[estado.liquido];
+  const T = estado.tempBano;
+  const P = presionActual();
+
+  // Estado de hervor
+  estado.hirviendo = (T >= Tb - 1); // pequeño margen
+
+  // Descomposición si supera tDesc o temperatura excesiva
+  if(T > L.tDesc){
+    estado.descomposicion += 0.4;
+  } else if(estado.descomposicion>0){
+    estado.descomposicion = Math.max(0, estado.descomposicion-0.05);
+  }
+
+  // Daño al manómetro: si el líquido es corrosivo y el manómetro no es apto,
+  // y además estamos en operación (bomba on o hirviendo), se daña progresivamente.
+  if(manometroDanaPor(estado.liquido) && (estado.bombaOn || estado.hirviendo) && !estado.manometroDanado){
+    if(!estado.contaminacionMano) estado.contaminacionMano = 0;
+    estado.contaminacionMano += 0.6;
+    if(estado.contaminacionMano > 100){
+      estado.manometroDanado = true;
+      document.querySelector(`#selectorMano button[data-mano="${estado.manometro}"]`)?.classList.add('danado');
+      feedback('⚠️ ¡Manómetro dañado por corrosión! Cambia a uno apto.', 'error');
+      sonidoError();
+    } else if(estado.contaminacionMano % 30 < 1){
+      feedback('⚠️ Este manómetro no resiste corrosivos…', 'error');
+    }
+  } else if(!manometroDanaPor(estado.liquido)){
+    estado.contaminacionMano = 0;
+  }
+
+  // Spawn de burbujas y vapor si hierve
+  if(estado.hirviendo && estado.descomposicion < 30){
+    // intensidad proporcional a T - Tb
+    const intensidad = Math.min(1, (T - Tb + 5) / 30);
+    if(Math.random() < 0.3 + intensidad*0.4){
+      // Las burbujas se dibujan en coords relativas al matraz (translate centrado)
+      // Nivel del líquido: -altoMatraz*0.4 (techo) hasta 0 (base)
+      // Generamos desde justo encima del fondo, dentro del cuerpo del líquido
+      const altoMatraz = Math.min(180, H*0.55);
+      const nivelLiq = altoMatraz*0.4;
+      burbujas.push({
+        x: (Math.random()-0.5)*60,    // ancho del cuerpo ~80, dejamos margen
+        y: -2 - Math.random()*6,       // cerca del fondo del líquido
+        r: 2 + Math.random()*4,
+        vy: -0.4 - Math.random()*0.8,
+        vida: 0,
+        maxVida: 60 + Math.random()*40,
+      });
+    }
+    // vapor sobre el cuello
+    if(Math.random() < 0.2 + intensidad*0.4){
+      const altoMatraz = Math.min(180, H*0.55);
+      const cuelloTopY = H*0.85 - 16 - altoMatraz*0.72 - 50;
+      spawnVapor(W*0.5, cuelloTopY);
+    }
+    // sonido burbujeo ocasional
+    if(Math.random() < 0.015 + intensidad*0.02) sonidoBurbuja();
+
+    estado.tiempoHervor++;
+    if(L.tDesc - T > 5) estado.tiempoSinDescomp++;
+  }
+
+  // Actualizar UI lectura
+  document.getElementById('infoLiquido').textContent = L.nombre;
+  document.getElementById('infoEbull').textContent = `${Tb.toFixed(1)}°C`;
+  const tDescStr = (estado.descomposicion>30) ? '⚠️ ¡Descompuesto!' :
+                   estado.hirviendo ? '🔥 Hirviendo' :
+                   T < Tb-15 ? 'En reposo' : 'Calentándose';
+  const elEst = document.getElementById('infoEstado');
+  elEst.textContent = tDescStr;
+  elEst.className = estado.descomposicion>30 ? '' : (estado.hirviendo ? 'hirviendo':'');
+  if(estado.descomposicion>30) elEst.style.color = '#EF476F';
+  else elEst.style.color = '';
+
+  // Clasificación del nivel de vacío (slide 13 del PPTX)
+  // Bajo vacío: 1013–1 mbar | Medio vacío: 1–1e-3 mbar | Alto vacío: 1e-3–1e-7 | Ultra alto: <1e-7
+  let nivelTxt, nivelColor;
+  if(P >= 950)        { nivelTxt = 'atmosférica';    nivelColor = '#9DB4CE'; }
+  else if(P >= 1)     { nivelTxt = 'Bajo vacío';     nivelColor = '#3DA9FC'; }
+  else if(P >= 1e-3)  { nivelTxt = 'Medio vacío';    nivelColor = '#A78BFA'; }
+  else if(P >= 1e-7)  { nivelTxt = 'Alto vacío';     nivelColor = '#F472B6'; }
+  else                { nivelTxt = 'Ultra-alto vacío';nivelColor = '#FBBF24'; }
+  const elNivel = document.getElementById('infoNivelVacio');
+  elNivel.textContent = nivelTxt;
+  elNivel.style.color = nivelColor;
+
+  // Indicador Δ-20: solo se muestra si la misión actual lo requiere
+  const misionActual = MISIONES[estado.misionActual];
+  const filaDelta = document.getElementById('filaDelta');
+  if(misionActual && misionActual.reglaDelta20){
+    filaDelta.style.display = '';
+    const delta = T - Tb;
+    const elDelta = document.getElementById('infoDelta');
+    elDelta.textContent = `${delta.toFixed(1)}°C`;
+    // Verde si está entre 15-25, amarillo si cerca, rojo si lejos
+    if(delta >= 15 && delta <= 25) elDelta.style.color = '#06D6A0';
+    else if(delta >= 10 && delta <= 30) elDelta.style.color = '#FBBF24';
+    else elDelta.style.color = '#EF476F';
+  } else {
+    filaDelta.style.display = 'none';
+  }
+
+  // Instrumentos: la lectura depende del manómetro elegido
+  const lecturaP = lecturaManometro(P);
+  document.getElementById('instPresion').textContent = lecturaP.texto;
+  document.getElementById('instTemp').textContent = Math.round(T);
+
+  // Verificar misión activa
+  verificarMision(Tb, T);
+
+  // Verificar logros
+  verificarLogros();
+
+  dibujar();
+  requestAnimationFrame(tick);
+}
+
+// ---------- MISIONES ----------
+// ---------- SISTEMA LECCIÓN + QUIZ ----------
+// Antes de cada nivel, se muestra obligatoriamente la lección. Luego un quiz.
+// Solo al aprobar 100% se desbloquea el nivel.
+
+const quizEstado = {
+  preguntas: [],
+  respuestas: [],
+  intentos: 0,
+};
+
+function abrirLeccion(idx){
+  if(idx >= MISIONES.length){
+    document.getElementById('textoMision').innerHTML = '<b>🎉 ¡Has completado las 30 misiones! Eres un Maestro de Laboratorio.</b>';
+    document.querySelectorAll('#selectorMano button').forEach(b=>b.classList.remove('recomendado'));
+    return;
+  }
+  const m = MISIONES[idx];
+  const lec = m.leccion;
+  if(!lec){
+    // Sin lección: cargar directamente
+    cargarMisionInterna(idx);
+    return;
+  }
+  document.getElementById('lecNum').textContent = `Nivel ${idx+1}`;
+  document.getElementById('lecFase').textContent = '📖 Lección';
+  document.getElementById('lecTitulo').textContent = lec.titulo;
+  document.getElementById('lecCuerpo').innerHTML = lec.contenido;
+
+  // mostrar fase de lección, ocultar quiz
+  document.getElementById('lecCuerpo').classList.remove('oculto');
+  document.getElementById('lecQuiz').classList.add('oculto');
+  document.getElementById('btnHacerQuiz').classList.remove('oculto');
+  document.getElementById('btnVolverLec').classList.add('oculto');
+  document.getElementById('btnComprobarQuiz').classList.add('oculto');
+  document.getElementById('btnIniciarNivel').classList.add('oculto');
+  document.getElementById('quizResultado').classList.add('oculto');
+
+  // limpiar selección anterior
+  quizEstado.preguntas = lec.quiz;
+  quizEstado.respuestas = lec.quiz.map(()=>null);
+  quizEstado.intentos = 0;
+
+  document.getElementById('overlayLeccion').classList.remove('oculto');
+  document.getElementById('lecCuerpo').scrollTop = 0;
+}
+
+function mostrarQuiz(){
+  document.getElementById('lecFase').textContent = '📝 Quiz';
+  document.getElementById('lecCuerpo').classList.add('oculto');
+  document.getElementById('lecQuiz').classList.remove('oculto');
+  document.getElementById('btnHacerQuiz').classList.add('oculto');
+  document.getElementById('btnVolverLec').classList.remove('oculto');
+  document.getElementById('btnComprobarQuiz').classList.remove('oculto');
+  document.getElementById('btnIniciarNivel').classList.add('oculto');
+  document.getElementById('quizResultado').classList.add('oculto');
+
+  // Renderizar preguntas
+  const cont = document.getElementById('quizPreguntas');
+  cont.innerHTML = '';
+  quizEstado.preguntas.forEach((q, i)=>{
+    const divP = document.createElement('div');
+    divP.className = 'quiz-pregunta';
+    divP.innerHTML = `<div class="p-texto">${i+1}. ${q.p}</div>`;
+    q.op.forEach((op, j)=>{
+      const divO = document.createElement('div');
+      divO.className = 'quiz-opcion';
+      divO.dataset.preg = i;
+      divO.dataset.op = j;
+      if(quizEstado.respuestas[i] === j) divO.classList.add('seleccionada');
+      divO.innerHTML = `<span class="marca"></span><span>${op}</span>`;
+      divO.onclick = ()=>{
+        // limpiar selección previa de esta pregunta
+        cont.querySelectorAll(`.quiz-opcion[data-preg="${i}"]`).forEach(o=>{
+          o.classList.remove('seleccionada','correcta','incorrecta');
+        });
+        divO.classList.add('seleccionada');
+        quizEstado.respuestas[i] = j;
+        sonidoClick();
+      };
+      divP.appendChild(divO);
+    });
+    cont.appendChild(divP);
+  });
+}
+
+function volverALeccion(){
+  document.getElementById('lecFase').textContent = '📖 Lección';
+  document.getElementById('lecCuerpo').classList.remove('oculto');
+  document.getElementById('lecQuiz').classList.add('oculto');
+  document.getElementById('btnHacerQuiz').classList.remove('oculto');
+  document.getElementById('btnVolverLec').classList.add('oculto');
+  document.getElementById('btnComprobarQuiz').classList.add('oculto');
+  document.getElementById('btnIniciarNivel').classList.add('oculto');
+  document.getElementById('quizResultado').classList.add('oculto');
+  document.getElementById('lecCuerpo').scrollTop = 0;
+}
+
+function comprobarQuiz(){
+  // ¿Respondió todas?
+  if(quizEstado.respuestas.some(r=>r===null)){
+    const res = document.getElementById('quizResultado');
+    res.className = 'quiz-resultado error';
+    res.textContent = '⚠️ Responde todas las preguntas antes de comprobar.';
+    res.classList.remove('oculto');
+    sonidoError();
+    return;
+  }
+  // Marcar correctas/incorrectas
+  let aciertos = 0;
+  quizEstado.preguntas.forEach((q, i)=>{
+    const opciones = document.querySelectorAll(`.quiz-opcion[data-preg="${i}"]`);
+    opciones.forEach((o, j)=>{
+      o.classList.remove('seleccionada');
+      if(j === q.correcta) o.classList.add('correcta');
+      else if(j === quizEstado.respuestas[i]) o.classList.add('incorrecta');
+    });
+    if(quizEstado.respuestas[i] === q.correcta) aciertos++;
+  });
+  quizEstado.intentos++;
+  const total = quizEstado.preguntas.length;
+  const res = document.getElementById('quizResultado');
+  if(aciertos === total){
+    res.className = 'quiz-resultado exito';
+    res.textContent = `✅ ¡Perfecto! ${aciertos}/${total}. Nivel desbloqueado.`;
+    res.classList.remove('oculto');
+    sonidoExito();
+    // mostrar botón "iniciar nivel"
+    document.getElementById('btnComprobarQuiz').classList.add('oculto');
+    document.getElementById('btnVolverLec').classList.add('oculto');
+    document.getElementById('btnIniciarNivel').classList.remove('oculto');
+    sumarPuntos(15);  // bonus por aprobar el quiz
+  } else {
+    res.className = 'quiz-resultado error';
+    res.textContent = `❌ ${aciertos}/${total} correctas. Repasa la lección e inténtalo de nuevo.`;
+    res.classList.remove('oculto');
+    sonidoError();
+    // permitir volver a la lección
+  }
+}
+
+function cerrarLeccionEIniciar(){
+  document.getElementById('overlayLeccion').classList.add('oculto');
+  cargarMisionInterna(estado.misionActual);
+}
+
+// Función interna que hace lo que antes hacía cargarMision (el "core")
+function cargarMisionInterna(idx){
+  if(idx >= MISIONES.length){
+    document.getElementById('textoMision').innerHTML = '<b>🎉 ¡Has completado todas las misiones! Sigue experimentando libremente.</b>';
+    document.querySelectorAll('#selectorMano button').forEach(b=>b.classList.remove('recomendado'));
+    return;
+  }
+  const m = MISIONES[idx];
+  estado.liquido = m.liq;
+  actualizarSelectorLiq();
+  estado.manometroDanado = false;
+  document.querySelectorAll('#selectorMano button').forEach(b=>b.classList.remove('danado'));
+  document.querySelectorAll('#selectorMano button').forEach(b=>{
+    b.classList.toggle('recomendado', b.dataset.mano === m.manometro);
+  });
+  document.getElementById('textoMision').innerHTML = m.texto + '<div class="barra-mision"><div id="barraMision"></div></div>';
+  // Pista orientadora en el nivel fácil
+  const nota = document.getElementById('notaEdu');
+  if(nota){
+    if(m.facil){
+      nota.innerHTML = '👉 <b>Pista:</b> arrastra el control de <b>TEMPERATURA BAÑO</b> hacia la derecha hasta llegar a 100°C. ¡El agua empezará a hervir sola!';
+    } else {
+      nota.innerHTML = '💡 <b>Tip:</b> Al bajar la presión, el punto de ebullición desciende. Activa la bomba para verlo.';
+    }
+  }
+}
+
+// El "cargarMision" público ahora abre la lección primero.
+function cargarMision(idx){
+  abrirLeccion(idx);
+}
+
+// Bindings del overlay
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('btnHacerQuiz').onclick = ()=>{ sonidoClick(); mostrarQuiz(); };
+  document.getElementById('btnVolverLec').onclick = ()=>{ sonidoClick(); volverALeccion(); };
+  document.getElementById('btnComprobarQuiz').onclick = ()=>{ sonidoClick(); comprobarQuiz(); };
+  document.getElementById('btnIniciarNivel').onclick = ()=>{ sonidoClick(); cerrarLeccionEIniciar(); };
+});
+function verificarMision(Tb, T){
+  if(estado.misionActual >= MISIONES.length) return;
+  const m = MISIONES[estado.misionActual];
+  if(estado.liquido !== m.liq) return;
+  // Si la misión obliga a un manómetro específico y no se está usando, no progresa
+  if(m.manometroObligatorio && estado.manometro !== m.manometro){
+    const barra = document.getElementById('barraMision');
+    if(barra) barra.style.width = '0%';
+    return;
+  }
+  // Si la misión es "sin vacío" (la primera), solo cuenta sin bomba
+  if(m.sinVacio && estado.bombaOn){
+    const barra = document.getElementById('barraMision');
+    if(barra) barra.style.width = '10%';
+    return;
+  }
+  if(!estado.hirviendo) {
+    const barra = document.getElementById('barraMision');
+    if(barra) barra.style.width = '0%';
+    return;
+  }
+  if(T > m.tMax){
+    const barra = document.getElementById('barraMision');
+    if(barra) barra.style.width = '30%';
+    return;
+  }
+  // Condición de presión máxima (etapa avanzada)
+  if(m.pMax !== undefined){
+    const P = presionActual();
+    if(P > m.pMax){
+      const barra = document.getElementById('barraMision');
+      if(barra) barra.style.width = '40%';
+      return;
+    }
+  }
+  // Regla Δ-20: T del baño debe estar entre Tb+15 y Tb+25
+  if(m.reglaDelta20){
+    const delta = T - Tb;
+    if(delta < 15 || delta > 25){
+      const barra = document.getElementById('barraMision');
+      if(barra) barra.style.width = '50%';
+      return;
+    }
+  }
+  // Sin descomposición (misión 15)
+  if(m.sinDescomp && estado.descomposicion > 5){
+    const barra = document.getElementById('barraMision');
+    if(barra) barra.style.width = '20%';
+    return;
+  }
+  // hirviendo y dentro de límite: progresar
+  // Bonus: si además usa el manómetro recomendado, progresa más rápido
+  const usaRecomendado = estado.manometro === m.manometro;
+  let ritmo = usaRecomendado ? 1.5 : 1.0;
+  // Las misiones marcadas como 'facil' (ej. nivel 1) avanzan mucho más rápido
+  if(m.facil) ritmo *= 2.5;
+  const meta = m.facil ? 90 : 200;  // las fáciles requieren menos tiempo de hervor
+  const progreso = Math.min(100, ((estado.tiempoHervor*ritmo)%meta)/(meta/100) + 30);
+  const barra = document.getElementById('barraMision');
+  if(barra) barra.style.width = progreso + '%';
+
+  if(estado.tiempoHervor > 0 && Math.floor(estado.tiempoHervor*ritmo) >= meta){
+    completarMision();
+  }
+}
+function completarMision(){
+  const m = MISIONES[estado.misionActual];
+  const bonus = estado.manometro === m.manometro ? 25 : 0;
+  // Misiones avanzadas (11-15) valen más puntos
+  const base = estado.misionActual >= 10 ? 80 : 50;
+  sumarPuntos(base + bonus);
+  ganarEstrella();
+  estado.misionesCompletadas++;
+  document.getElementById('hudMisiones').textContent = `${estado.misionesCompletadas}/${MISIONES.length}`;
+  feedback(`✅ ¡Misión ${estado.misionActual+1} cumplida!  +${base+bonus} pts${bonus?' (bonus manómetro)':''}`, 'exito');
+  sonidoExito();
+  estado.misionActual++;
+  estado.tiempoHervor = 0;
+  // subir nivel cada 5 misiones (30 misiones → 6 niveles)
+  if(estado.misionesCompletadas % 5 === 0){
+    estado.nivel++;
+    document.getElementById('hudNivel').textContent = estado.nivel;
+    setTimeout(()=>feedback(`⬆️ ¡Subiste al nivel ${estado.nivel}!`, 'info'), 900);
+  }
+  setTimeout(()=>cargarMision(estado.misionActual), 1400);
+}
+
+// ---------- LOGROS ----------
+function verificarLogros(){
+  const T = estado.tempBano;
+  const P = presionActual();
+  const L = LIQUIDOS[estado.liquido];
+  const Tb = puntoEbull();
+
+  if(estado.hirviendo && !estado.logros.has('primera')){
+    desbloquear('primera', 'Primer hervor', '🔬');
+  }
+  if(estado.hirviendo && T < 30 && !estado.logros.has('frio')){
+    desbloquear('frio', 'Maestro del frío', '❄️');
+  }
+  if(estado.misionesCompletadas >= 3 && !estado.logros.has('tres')){
+    desbloquear('tres', 'Triple destilador', '🌟');
+  }
+  if(estado.liquido==='dcm' && estado.hirviendo && T<=25 && estado.descomposicion<10 && !estado.logros.has('dcm')){
+    desbloquear('dcm', 'Domador del DCM', '⚗️');
+  }
+  // Probar todos los manómetros
+  if(estado.manometrosUsados.size >= 5 && !estado.logros.has('todosMano')){
+    desbloquear('todosMano', 'Sabe leer todo', '📊');
+  }
+  // Usar diafragma con corrosivo sin dañarlo
+  if(estado.liquido==='acido' && estado.manometro==='diafragma' && estado.hirviendo && !estado.manometroDanado && !estado.logros.has('diafragma')){
+    desbloquear('diafragma', 'Químico corrosivo', '🛡️');
+  }
+  // Lectura precisa con digital en vacío profundo
+  if(estado.manometro==='digital' && estado.bombaOn && P<50 && !estado.logros.has('precision')){
+    desbloquear('precision', 'Precisión digital', '🎯');
+  }
+  // Regla Δ-20 aplicada correctamente mientras hierve
+  if(estado.hirviendo && (T-Tb) >= 18 && (T-Tb) <= 22 && !estado.logros.has('delta20')){
+    desbloquear('delta20', 'Regla Δ-20', '📐');
+  }
+  // Alcanzar régimen de medio vacío
+  if(estado.bombaOn && P < 1 && !estado.logros.has('medioVacio')){
+    desbloquear('medioVacio', 'Medio vacío', '🌌');
+  }
+  // Hervir un líquido a menos de 15°C (sublimación cuasi-fría)
+  if(estado.hirviendo && T < 15 && !estado.logros.has('bajoCero')){
+    desbloquear('bajoCero', 'Bajo cero', '🥶');
+  }
+  if(estado.misionesCompletadas >= 20 && !estado.logros.has('experto')){
+    desbloquear('experto', 'Químico experto', '🎓');
+  }
+  if(estado.misionesCompletadas >= 30 && !estado.logros.has('maestro')){
+    desbloquear('maestro', 'Maestro de laboratorio', '👑');
+  }
+}
+function desbloquear(id, nombre, icono){
+  estado.logros.add(id);
+  document.querySelector(`.logro[data-logro="${id}"]`)?.classList.add('ganado');
+  document.getElementById('modalLogroIco').textContent = icono;
+  document.getElementById('modalLogroNombre').textContent = nombre;
+  const m = document.getElementById('modalLogro');
+  m.classList.add('mostrar');
+  sonidoLogro();
+  sumarPuntos(30);
+  setTimeout(()=>m.classList.remove('mostrar'), 2800);
+}
+
+// ---------- HUD UTILIDADES ----------
+function sumarPuntos(n){
+  estado.puntos += n;
+  const el = document.getElementById('hudPuntos');
+  el.textContent = estado.puntos;
+  el.style.transform = 'scale(1.3)';
+  setTimeout(()=>el.style.transform='', 200);
+}
+function ganarEstrella(){
+  estado.estrellas = Math.min(3, estado.estrellas+1);
+  const txt = '★'.repeat(estado.estrellas) + '☆'.repeat(3-estado.estrellas);
+  document.getElementById('hudEstrellas').textContent = txt;
+}
+function feedback(texto, tipo='exito'){
+  const ahora = Date.now();
+  if(ahora - estado.ultimoFeedback < 600) return;
+  estado.ultimoFeedback = ahora;
+  const fb = document.getElementById('feedback');
+  fb.textContent = texto;
+  fb.className = 'mostrar ' + tipo;
+  setTimeout(()=>fb.classList.remove('mostrar'), 1500);
+}
+
+// ---------- UI BINDINGS ----------
+const sliderTemp = document.getElementById('sliderTemp');
+const sliderBomba = document.getElementById('sliderBomba');
+const lblTemp = document.getElementById('lblTemp');
+const lblBomba = document.getElementById('lblBomba');
+
+sliderTemp.addEventListener('input', e=>{
+  estado.tempBano = Number(e.target.value);
+  lblTemp.textContent = estado.tempBano;
+});
+sliderBomba.addEventListener('input', e=>{
+  estado.vacio = Number(e.target.value);
+  lblBomba.textContent = estado.vacio;
+});
+
+const btnBomba = document.getElementById('btnBomba');
+btnBomba.addEventListener('click', ()=>{
+  sonidoClick();
+  estado.bombaOn = !estado.bombaOn;
+  sliderBomba.disabled = !estado.bombaOn;
+  if(estado.bombaOn){
+    // arranca al 50%
+    estado.vacio = Math.max(30, estado.vacio);
+    sliderBomba.value = estado.vacio;
+    lblBomba.textContent = estado.vacio;
+    btnBomba.classList.add('activa');
+    document.getElementById('iconoBomba').textContent = '⏸';
+    document.getElementById('lblBombaBtn').textContent = 'Apagar bomba';
+    if(bombaSnd){ try{bombaSnd.osc.stop()}catch(e){} }
+    bombaSnd = sonidoBomba();
+    feedback('🔧 Bomba encendida. Ajusta el nivel de vacío.', 'info');
+  } else {
+    estado.vacio = 0;
+    sliderBomba.value = 0;
+    lblBomba.textContent = 0;
+    btnBomba.classList.remove('activa');
+    document.getElementById('iconoBomba').textContent = '⚡';
+    document.getElementById('lblBombaBtn').textContent = 'Encender bomba';
+    if(bombaSnd){ try{ bombaSnd.osc.stop(); bombaSnd.lfo.stop(); }catch(e){} bombaSnd=null; }
+  }
+});
+
+// Selector de líquido
+const selectorLiq = document.getElementById('selectorLiq');
+selectorLiq.addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  sonidoClick();
+  estado.liquido = btn.dataset.liq;
+  estado.descomposicion = 0;
+  estado.tiempoHervor = 0;
+  estado.contaminacionMano = 0;
+  burbujas.length = 0;
+  vapores.length = 0;
+  actualizarSelectorLiq();
+  // si el nuevo líquido es corrosivo y el manómetro no es apto, avisa
+  if(manometroDanaPor(estado.liquido)){
+    feedback('⚠️ Líquido corrosivo. Considera usar diafragma o tubo U.', 'info');
+  }
+});
+function actualizarSelectorLiq(){
+  selectorLiq.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('activo', b.dataset.liq===estado.liquido);
+  });
+}
+
+// Selector de manómetro
+const selectorMano = document.getElementById('selectorMano');
+selectorMano.addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  sonidoClick();
+  estado.manometro = btn.dataset.mano;
+  estado.manometroDanado = false;  // al cambiar, se "reemplaza" por uno nuevo
+  estado.contaminacionMano = 0;
+  estado.manometrosUsados.add(btn.dataset.mano);
+  selectorMano.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('activo', b.dataset.mano===estado.manometro);
+    if(b.dataset.mano === estado.manometro) b.classList.remove('danado');
+  });
+  actualizarInfoManometro();
+});
+function actualizarInfoManometro(){
+  const M = MANOMETROS[estado.manometro];
+  document.getElementById('infoMano').innerHTML = `${M.icono} <b>${M.nombre}:</b> ${M.descripcion}`;
+  document.getElementById('lblManoPrec').textContent = `±${M.precision}%`;
+}
+
+// Sonido toggle
+document.getElementById('btnSonido').addEventListener('click', e=>{
+  estado.sonidoOn = !estado.sonidoOn;
+  e.currentTarget.classList.toggle('on', estado.sonidoOn);
+  e.currentTarget.textContent = estado.sonidoOn ? '🔊' : '🔇';
+  if(!estado.sonidoOn && bombaSnd){
+    try{ bombaSnd.osc.stop(); bombaSnd.lfo.stop(); }catch(e){}
+    bombaSnd = null;
+  } else if(estado.sonidoOn && estado.bombaOn){
+    bombaSnd = sonidoBomba();
+  }
+});
+
+// Reset
+document.getElementById('btnReset').addEventListener('click', ()=>{
+  if(!confirm('¿Reiniciar el experimento? Perderás tu progreso.')) return;
+  sonidoClick();
+  estado.puntos = 0;
+  estado.nivel = 1;
+  estado.estrellas = 0;
+  estado.misionesCompletadas = 0;
+  estado.misionActual = 0;
+  estado.tempBano = 25;
+  estado.vacio = 0;
+  estado.bombaOn = false;
+  estado.descomposicion = 0;
+  estado.tiempoHervor = 0;
+  estado.manometro = 'bourdon';
+  estado.manometroDanado = false;
+  estado.contaminacionMano = 0;
+  estado.manometrosUsados = new Set(['bourdon']);
+  estado.logros.clear();
+  burbujas.length = 0;
+  vapores.length = 0;
+  if(bombaSnd){ try{bombaSnd.osc.stop();bombaSnd.lfo.stop();}catch(e){} bombaSnd=null; }
+  // UI
+  document.getElementById('hudPuntos').textContent = 0;
+  document.getElementById('hudNivel').textContent = 1;
+  document.getElementById('hudEstrellas').textContent = '☆☆☆';
+  document.getElementById('hudMisiones').textContent = `0/${MISIONES.length}`;
+  document.querySelectorAll('.logro').forEach(l=>l.classList.remove('ganado'));
+  document.querySelectorAll('#selectorMano button').forEach(b=>{
+    b.classList.toggle('activo', b.dataset.mano==='bourdon');
+    b.classList.remove('danado','recomendado');
+  });
+  actualizarInfoManometro();
+  sliderTemp.value = 25; lblTemp.textContent = 25;
+  sliderBomba.value = 0; lblBomba.textContent = 0;
+  sliderBomba.disabled = true;
+  btnBomba.classList.remove('activa');
+  document.getElementById('iconoBomba').textContent='⚡';
+  document.getElementById('lblBombaBtn').textContent='Encender bomba';
+  cargarMision(0);
+  feedback('🔄 Experimento reiniciado', 'info');
+});
+
+// Ayuda
+document.getElementById('btnAyuda').addEventListener('click', ()=>{
+  document.getElementById('intro').classList.remove('oculto');
+});
+document.getElementById('btnComenzar').addEventListener('click', ()=>{
+  // gesto del usuario para desbloquear audio en iOS
+  audio();
+  sonidoClick();
+  document.getElementById('intro').classList.add('oculto');
+});
+
+// Inicializar
+document.getElementById('hudMisiones').textContent = `0/${MISIONES.length}`;
+cargarMision(0);
+tick();
+</script>
+</body>
+</html>
